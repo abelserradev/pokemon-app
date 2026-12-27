@@ -7,6 +7,8 @@
 }
 
 .footer-container {
+  /* content-box plus horizontal padding pushed the footer 5px past a 390px viewport */
+  box-sizing: border-box;
   width: 95%;
   max-width: 1200px;
   margin: 0 auto;

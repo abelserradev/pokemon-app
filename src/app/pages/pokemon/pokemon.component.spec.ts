@@ -15,6 +15,26 @@ const NATIONAL_LAST_ID = 1025;
 const GEN9_START = 899;
 const GEN9_SPECIES = NATIONAL_LAST_ID - GEN9_START + 1;
 const GEN9_PAGES = Math.ceil(GEN9_SPECIES / 20);
+const POKEMON_PER_PAGE = 20;
+
+const GENERATION_BOUNDS: ReadonlyArray<{ number: number; start: number; end: number }> = [
+  { number: 1, start: 1, end: 151 },
+  { number: 2, start: 152, end: 251 },
+  { number: 3, start: 252, end: 386 },
+  { number: 4, start: 387, end: 493 },
+  { number: 5, start: 494, end: 649 },
+  { number: 6, start: 650, end: 721 },
+  { number: 7, start: 722, end: 809 },
+  { number: 8, start: 810, end: 898 },
+  { number: 9, start: GEN9_START, end: NATIONAL_LAST_ID }
+];
+
+function expectedGenerationPageCount(genNumber: number): number {
+  const gen = GENERATION_BOUNDS.find((entry) => entry.number === genNumber);
+  expect(gen).withContext(`generation ${genNumber} bounds`).toBeTruthy();
+  const speciesInGen = gen!.end - gen!.start + 1;
+  return Math.ceil(speciesInGen / POKEMON_PER_PAGE);
+}
 
 interface CatalogEntry {
   name: string;
@@ -51,6 +71,70 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
     localStorage.clear();
     TestBed.resetTestingModule();
   });
+
+  it('S3a: Gen 9 shows exactly 7 numeric page buttons and max label 7', async () => {
+    await renderLoadedList();
+    await openGeneration('Gen 9');
+
+    const pageNumbers = visiblePageNumbers();
+    expect(pageNumbers.length).toBe(7);
+    expect(Math.max(...pageNumbers)).toBe(7);
+  });
+
+  it('S3b: Gen 5 shows exactly 8 numeric page buttons and page 1 includes Snivy', async () => {
+    await renderLoadedList();
+    await openGeneration('Gen 5');
+
+    expect(visiblePageNumbers().length).toBe(8);
+    expect(cardNames()).toContain(displayName('snivy'));
+  });
+
+  it('S3c: generations 1-9 expose one numeric button per page, at most 10, Gen 9 never shows 23', async () => {
+    await renderLoadedList();
+
+    for (let genNumber = 1; genNumber <= 9; genNumber++) {
+      await openGeneration(`Gen ${genNumber}`);
+      const pageNumbers = visiblePageNumbers();
+      const expectedPages = expectedGenerationPageCount(genNumber);
+
+      expect(pageNumbers.length)
+        .withContext(`Gen ${genNumber} button count`)
+        .toBe(expectedPages);
+      expect(pageNumbers.length)
+        .withContext(`Gen ${genNumber} cap`)
+        .toBeLessThanOrEqual(10);
+
+      if (genNumber === 9) {
+        expect(pageNumbers).not.toContain(23);
+        expect(buttonLabels()).not.toContain('23');
+      }
+    }
+  });
+
+  it('S3d: on page 1 Anterior is disabled and Siguiente enabled; on the last page Siguiente is disabled', async () => {
+    await renderLoadedList();
+    await openGeneration('Gen 5');
+
+    const anteriorOnFirst = findButton('Anterior');
+    const siguienteOnFirst = findButton('Siguiente');
+    expect(anteriorOnFirst).withContext('Anterior on page 1').toBeTruthy();
+    expect(siguienteOnFirst).withContext('Siguiente on page 1').toBeTruthy();
+    expect(anteriorOnFirst!.disabled).toBeTrue();
+    expect(siguienteOnFirst!.disabled).toBeFalse();
+
+    await openLastVisiblePage();
+
+    const anteriorOnLast = findButton('Anterior');
+    const siguienteOnLast = findButton('Siguiente');
+    expect(anteriorOnLast!.disabled).toBeFalse();
+    expect(siguienteOnLast!.disabled).toBeTrue();
+  });
+
+  /**
+   * S3e (browser only, not Karma): at viewport 390×844 on /home,
+   * documentElement.scrollWidth must be <= clientWidth.
+   * RED evidence from parent: published /home measured scrollWidth 395 vs clientWidth 390.
+   */
 
   it('S1a: with /pokemon count 1351, Gen 9 pagination stops at the national last page, not page 23', async () => {
     await renderLoadedList();
@@ -372,6 +456,9 @@ function isCatalogUrl(url: string): boolean {
 function speciesName(id: number): string {
   if (id === 25) {
     return 'pikachu';
+  }
+  if (id === 495) {
+    return 'snivy';
   }
   return `species-${id}`;
 }
