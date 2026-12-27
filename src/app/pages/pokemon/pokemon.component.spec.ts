@@ -83,6 +83,49 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
     expect(visibleErrorMessage().length).toBeGreaterThan(0);
   });
 
+  it('B2-retry-ok: after an empty page, Volver a la lista reloads the current page and cards appear', async () => {
+    failPokemonIds = true;
+    fixture.detectChanges();
+    await settleHttp();
+
+    expect(cardNames().length).toBe(0);
+    expect(visibleErrorMessage().length).toBeGreaterThan(0);
+
+    failPokemonIds = false;
+    const retry = findButton('Volver a la lista');
+    expect(retry).withContext('retry control with exact text Volver a la lista').toBeTruthy();
+    expect(findButton('← Volver a la lista')).toBeUndefined();
+    retry!.click();
+    fixture.detectChanges();
+    await settleHttp();
+
+    expect(cardNames().length).toBeGreaterThan(0);
+    expect(visibleText()).toContain(displayName(speciesName(1)));
+    expect(visibleText()).not.toContain('No hay Pokémon para mostrar en esta página.');
+  });
+
+  it('B2-retry-fail: if the retry reload fails again, the error stays visible and the grid is not silently empty', async () => {
+    failPokemonIds = true;
+    fixture.detectChanges();
+    await settleHttp();
+
+    expect(cardNames().length).toBe(0);
+    expect(visibleErrorMessage().length).toBeGreaterThan(0);
+
+    const retry = findButton('Volver a la lista');
+    expect(retry).withContext('retry control with exact text Volver a la lista').toBeTruthy();
+    retry!.click();
+    fixture.detectChanges();
+    await settleHttp();
+
+    const errorText = visibleErrorMessage();
+    const cards = cardNames();
+    expect(errorText.length).withContext('reload failure must keep a visible error').toBeGreaterThan(0);
+    expect(cards.length === 0 && errorText.length === 0)
+      .withContext('must not leave 0 cards and no message')
+      .toBeFalse();
+  });
+
   it('S2a: a form whose catalog URL ends in 10033 is suggested as #10033', async () => {
     await renderLoadedList();
     await typeSearch('venusaur-mega');

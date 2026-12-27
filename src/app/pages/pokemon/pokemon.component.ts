@@ -265,6 +265,12 @@ export class PokemonComponent implements OnInit, OnDestroy {
     this.error = null;
   }
 
+  // El botón de error no puede solo ocultar el mensaje: la grilla seguiría vacía.
+  // Recarga la generación y página ya seleccionadas; loadPokemon ignora caché vacía.
+  async retryLoad(): Promise<void> {
+    await this.loadPokemon();
+  }
+
   // Manejar Enter en el input de búsqueda
   onSearchKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
