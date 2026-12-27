@@ -50,10 +50,15 @@ export class PokemonService {
 
     this.http.get<PokemonListResponse>(`${this.baseUrl}/pokemon?limit=${limit}`).subscribe({
       next: (response) => {
-        const names = response.results.map((pokemon, index) => ({
-          name: pokemon.name,
-          id: index + 1
-        }));
+        // WHY: PokeAPI list order is not the resource id. Forms such as
+        // venusaur-mega live at /pokemon/10033/, so the visible # must come
+        // from the URL, not from index+1.
+        const names = response.results
+          .map((pokemon) => ({
+            name: pokemon.name,
+            id: this.pokemonIdFromCatalogUrl(pokemon.url)
+          }))
+          .filter((entry): entry is { name: string; id: number } => entry.id !== null);
         this.pokemonCache.setCatalogNames(names);
       },
       error: () => {
@@ -103,6 +108,16 @@ export class PokemonService {
     this.cache.clear();
     this.pokemonCache.clearCache();
     this.catalogLoadStarted = false;
+  }
+
+  /** Last path segment of a PokeAPI pokemon URL is the real resource id. */
+  private pokemonIdFromCatalogUrl(url: string): number | null {
+    const lastSegment = url.split('/').filter((part) => part.length > 0).pop();
+    if (!lastSegment) {
+      return null;
+    }
+    const id = Number(lastSegment);
+    return Number.isInteger(id) && id > 0 ? id : null;
   }
 
   searchPokemon(query: string, limit: number = 10): PokemonSuggestion[] {

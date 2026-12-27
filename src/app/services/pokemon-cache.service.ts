@@ -25,7 +25,9 @@ interface CacheMeta {
 const STORAGE_META = 'poke_cache_meta_v1';
 const STORAGE_PAGES = 'poke_cache_pages_v1';
 const STORAGE_DETAILS = 'poke_cache_details_v1';
-const STORAGE_NAMES = 'poke_cache_names_v1';
+const STORAGE_NAMES = 'poke_cache_names_v2';
+/** v1 stored index+1 as id; drop it so forms are not numbered as national species. */
+const STORAGE_NAMES_LEGACY = 'poke_cache_names_v1';
 const META_VERSION = 1;
 
 @Injectable({
@@ -211,6 +213,7 @@ export class PokemonCacheService {
     this.removeStorage(STORAGE_PAGES);
     this.removeStorage(STORAGE_DETAILS);
     this.removeStorage(STORAGE_NAMES);
+    this.removeStorage(STORAGE_NAMES_LEGACY);
     this.removeStorage(STORAGE_META);
   }
 
@@ -266,6 +269,7 @@ export class PokemonCacheService {
       });
     }
 
+    this.removeStorage(STORAGE_NAMES_LEGACY);
     const names = this.readJson<PokemonSuggestion[]>(STORAGE_NAMES);
     if (names?.length) {
       this.catalogNames = names;
