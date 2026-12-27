@@ -107,7 +107,7 @@
     @if (error) {
       <div class="error">
         <p>{{ error }}</p>
-        <button (click)="clearSearch()" class="retry-button">Volver a la lista</button>
+        <button (click)="retryLoad()" class="retry-button">Volver a la lista</button>
       </div>
     } @else if (!loading) {
       <!-- Modo búsqueda: Mostrar solo el pokémon buscado -->

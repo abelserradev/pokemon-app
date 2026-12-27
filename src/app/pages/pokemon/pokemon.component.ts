@@ -116,9 +116,14 @@ export class PokemonComponent implements OnInit, OnDestroy {
 
     const totalInGen = gen.end - gen.start + 1;
     if (this.cacheService.hasPokemon(this.selectedGeneration, this.currentPage)) {
-      this.pokemonList = this.cacheService.getPokemon(this.selectedGeneration, this.currentPage)!;
-      this.calculateTotalPages(totalInGen);
-      return;
+      const cachedPage = this.cacheService.getPokemon(this.selectedGeneration, this.currentPage)!;
+      // Empty pages from the old Gen 9 overflow must not be treated as a hit.
+      if (cachedPage.length > 0) {
+        this.pokemonList = cachedPage;
+        this.error = null;
+        this.calculateTotalPages(totalInGen);
+        return;
+      }
     }
 
     this.loading = true;
@@ -146,8 +151,13 @@ export class PokemonComponent implements OnInit, OnDestroy {
       const results = await Promise.all(pokemonPromises);
       this.pokemonList = results.filter((p): p is Pokemon => p !== null);
 
-      this.cacheService.setPokemon(this.selectedGeneration, this.currentPage, this.pokemonList);
       this.calculateTotalPages(totalInGen);
+      if (this.pokemonList.length === 0) {
+        this.error = 'No hay Pokémon para mostrar en esta página.';
+        return;
+      }
+
+      this.cacheService.setPokemon(this.selectedGeneration, this.currentPage, this.pokemonList);
       this.trackVisiblePokemon();
     } catch (error) {
       this.error = 'Error al cargar los Pokemon';
@@ -157,16 +167,30 @@ export class PokemonComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Extend Gen 9 upper bound when PokeAPI count grows beyond the static table. */
+  /**
+   * Gen 9 ends at the last national species. /pokemon count includes forms
+   * (10001+) and must not stretch the generation into the empty 1026–10000 gap.
+   */
   private syncGenerationBoundsFromApiCount(): void {
-    const apiCount = this.cacheService.getKnownApiCount();
-    if (!apiCount || apiCount <= 1025) {
+    const gen9 = this.generations.find((g) => g.number === 9);
+    if (!gen9) {
       return;
     }
-    const gen9 = this.generations.find((g) => g.number === 9);
-    if (gen9 && gen9.end < apiCount) {
-      gen9.end = apiCount;
+
+    const nationalMax = this.nationalSpeciesMaxFromCatalog();
+    gen9.end = nationalMax > 1025 ? nationalMax : 1025;
+  }
+
+  /** National ids stay below 10001; form resources start at 10001. */
+  private nationalSpeciesMaxFromCatalog(): number {
+    const catalog = this.cacheService.getCatalogNames();
+    let maxNationalId = 0;
+    for (const entry of catalog) {
+      if (entry.id >= 1 && entry.id < 10001 && entry.id > maxNationalId) {
+        maxNationalId = entry.id;
+      }
     }
+    return maxNationalId;
   }
   onSearchInput(): void {
     if (this.searchQuery.length < 2) {
@@ -239,6 +263,12 @@ export class PokemonComponent implements OnInit, OnDestroy {
     this.showSuggestions = false;
     this.isSearchMode = false;
     this.error = null;
+  }
+
+  // El botón de error no puede solo ocultar el mensaje: la grilla seguiría vacía.
+  // Recarga la generación y página ya seleccionadas; loadPokemon ignora caché vacía.
+  async retryLoad(): Promise<void> {
+    await this.loadPokemon();
   }
 
   // Manejar Enter en el input de búsqueda
