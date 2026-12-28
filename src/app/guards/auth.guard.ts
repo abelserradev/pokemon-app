@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Auth } from '../services/auth';
+import { loginQueryFor } from './auth-return';
 
-export const authGuard = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   // DEV-only short-circuit so /equipo (and other guarded routes) load without a token.
   if (environment.bypassAuth) {
     return true;
@@ -16,6 +17,7 @@ export const authGuard = () => {
     return true;
   }
 
-  router.navigate(['/login']);
+  // Keep the page they asked for, so login can explain the redirect and send them back.
+  router.navigate(['/login'], { queryParams: loginQueryFor(state.url) });
   return false;
 };
