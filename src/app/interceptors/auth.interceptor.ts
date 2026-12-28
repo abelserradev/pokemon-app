@@ -6,6 +6,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { loginQueryFor } from '../guards/auth-return';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
@@ -29,7 +30,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           if (error.status === 401 && !environment.bypassAuth) {
             if (isPlatformBrowser(platformId)) {
               localStorage.removeItem('token');
-              router.navigate(['/login']);
+              router.navigate(['/login'], { queryParams: loginQueryFor(router.url) });
             }
           }
           return throwError(() => error);
