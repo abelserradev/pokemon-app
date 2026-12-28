@@ -13,6 +13,7 @@ import { TrainingService } from '../../services/training.service';
 import { FavoritesService } from '../../services/favorites.service';
 import { PokemonTeamsService } from '../../services/pokemon-team-service';
 import { Router } from '@angular/router';
+import { loginQueryFor } from '../../guards/auth-return';
 import { TeamPokemonItem } from '../../shared/team-pokemon.types';
 import {
   resolveArtworkFromTeamItem,
@@ -151,7 +152,7 @@ export class Team implements OnInit {
       .subscribe({
         error: (error: { status?: number }) => {
           if (error.status === 401) {
-            this.router.navigate(['/login']);
+            this.router.navigate(['/login'], { queryParams: loginQueryFor(this.router.url) });
           } else {
             this.error = 'Error al cargar el equipo. Por favor intenta de nuevo.';
           }

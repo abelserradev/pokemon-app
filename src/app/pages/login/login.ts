@@ -1,6 +1,8 @@
 import { Auth } from './../../services/auth';
-import { Component, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { protectedReturnUrl } from '../../guards/auth-return';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CustomValidators } from '../../shared/validators/custom-validators';
 import { CommonModule } from '@angular/common';
@@ -17,14 +19,26 @@ export class Login implements OnInit {
   loginForm!: FormGroup;
   errorMessage: string = '';
   showPassword: boolean = false;
+  needsLoginNotice = false;
+  private returnUrl: string | null = null;
+  private readonly destroyRef = inject(DestroyRef);
   
   constructor(
     private authService: Auth,
     private router: Router,
+    private route: ActivatedRoute,
     private fb: FormBuilder
   ) {}
 
   ngOnInit(): void {
+    // Angular reuses Login when only the query string changes, so a later
+    // guard bounce from /login to /equipo would miss the notice if we only
+    // read the first snapshot.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.returnUrl = protectedReturnUrl(params.get('returnUrl'));
+      this.needsLoginNotice = this.returnUrl !== null;
+    });
+
     this.loginForm = this.fb.group({
       email: [
         '',
@@ -55,7 +69,7 @@ export class Login implements OnInit {
 
     this.authService.login(user).subscribe({
       next: () => {
-        this.router.navigate(['/home']);
+        this.router.navigate([this.returnUrl || '/home']);
       },
       error: (error: any) => {
         this.errorMessage = error.error?.detail || error.message || 'Error en el login';
