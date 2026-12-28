@@ -1,0 +1,76 @@
+<div class="pokemon-detail-page">
+  <a class="detail-back" routerLink="/pokemon">Volver a Pokemon</a>
+
+  @if (error) {
+    <div class="detail-error" role="alert">
+      <p>{{ error }}</p>
+      <a routerLink="/pokemon">Volver a Pokemon</a>
+    </div>
+  } @else if (loading) {
+    <p class="detail-loading" role="status">Cargando detalle…</p>
+  } @else if (pokemon) {
+    <article class="detail-sheet">
+      <img
+        class="detail-artwork"
+        [src]="artworkUrl"
+        [alt]="pokemon.name"
+        width="475"
+        height="475"
+      />
+
+      <div class="detail-copy">
+        <h1>{{ pokemon.name | titlecase }}</h1>
+        <p class="detail-number">#{{ pokemon.id }}</p>
+
+        <div class="pokemon-types">
+          @for (type of pokemon.types; track type.type.name) {
+            <span class="type-badge" [class]="'type-' + type.type.name">
+              {{ type.type.name }}
+            </span>
+          }
+        </div>
+
+        <section class="detail-abilities">
+          <h2>Habilidades</h2>
+          <ul>
+            @for (ability of pokemon.abilities; track ability.ability.name) {
+              <li>
+                {{ ability.ability.name | titlecase }}
+                @if (ability.is_hidden) {
+                  <span class="hidden-flag">Oculta</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        <button
+          class="shiny-toggle"
+          type="button"
+          [attr.aria-pressed]="shiny"
+          (click)="toggleShiny()"
+        >
+          Ver shiny
+        </button>
+
+        <section class="detail-stats">
+          <h2>Estadísticas Base</h2>
+          @for (stat of pokemon.stats; track stat.stat.name) {
+            <div class="stat-row">
+              <span>{{ statLabel(stat.stat.name) }}</span>
+              <span>{{ stat.base_stat }}</span>
+            </div>
+          }
+        </section>
+
+        <a
+          class="team-link"
+          routerLink="/equipo"
+          [queryParams]="{ pokemon: pokemon.name }"
+        >
+          Agregar al equipo
+        </a>
+      </div>
+    </article>
+  }
+</div>

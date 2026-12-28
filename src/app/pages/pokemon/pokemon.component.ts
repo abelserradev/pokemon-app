@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { firstValueFrom, catchError, of, Subscription } from 'rxjs';
 import { PokemonService, Pokemon, PokemonSuggestion } from '../../services/pokemon.service';
@@ -13,7 +14,7 @@ import { FavoritesService } from '../../services/favorites.service';
 @Component({
   selector: 'app-pokemon',
   standalone: true,
-  imports: [CommonModule, AsyncPipe, LoadingComponent, FormsModule],
+  imports: [CommonModule, AsyncPipe, LoadingComponent, FormsModule, RouterLink],
   templateUrl: './pokemon.html',
   styleUrl: './pokemon.scss'
 })
