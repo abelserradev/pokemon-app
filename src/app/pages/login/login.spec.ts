@@ -106,6 +106,43 @@ describe('Login S4 explanation and return route', () => {
 
     expect(TestBed.inject(Router).url).toBe('/home');
   });
+
+  it('S5j: login from /equipo?pokemon=pikachu shows the notice and returns with that query', async () => {
+    const returnUrl = encodeURIComponent('/equipo?pokemon=pikachu');
+    const harness = await openLogin(`/login?returnUrl=${returnUrl}`);
+    const text = (harness.routeNativeElement as HTMLElement).textContent || '';
+
+    expect(text).toContain('Debes iniciar sesión para entrar.');
+
+    fillAndSubmit(harness);
+    await harness.fixture.whenStable();
+
+    const url = decodeURIComponent(TestBed.inject(Router).url);
+    expect(url).toContain('/equipo');
+    expect(url).toContain('pokemon=pikachu');
+  });
+
+  it('S5m: an absolute returnUrl with pokemon=pikachu is ignored and login goes home', async () => {
+    const harness = await openLogin(
+      `/login?returnUrl=${encodeURIComponent('https://evil.example/equipo?pokemon=pikachu')}`
+    );
+    fillAndSubmit(harness);
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/home');
+  });
+
+  it('S5m: a pokemon query that is not [a-z0-9-]+ is not used as login return', async () => {
+    const harness = await openLogin(
+      `/login?returnUrl=${encodeURIComponent('/equipo?pokemon=Pikachu')}`
+    );
+    fillAndSubmit(harness);
+    await harness.fixture.whenStable();
+
+    const url = decodeURIComponent(TestBed.inject(Router).url);
+    expect(url).not.toContain('pokemon=Pikachu');
+    expect(url).toBe('/home');
+  });
 });
 
 describe('Login S4 reused component follows the current returnUrl', () => {
@@ -179,6 +216,27 @@ describe('Login S4 reused component follows the current returnUrl', () => {
 
     expect(auth.login).toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/equipo');
+  });
+
+  it('S5j: without a session /equipo?pokemon=pikachu reaches login with the notice and keeps the query', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/equipo?pokemon=pikachu');
+    harness.detectChanges();
+
+    const router = TestBed.inject(Router);
+    const decoded = decodeURIComponent(router.url);
+    const loginPage = harness.routeNativeElement as HTMLElement;
+
+    expect(router.url).toContain('/login');
+    expect(decoded).toContain('pokemon=pikachu');
+    expect(loginPage.textContent || '').toContain('Debes iniciar sesión para entrar.');
+
+    fillAndSubmit(harness);
+    await harness.fixture.whenStable();
+
+    const afterLogin = decodeURIComponent(TestBed.inject(Router).url);
+    expect(afterLogin).toContain('/equipo');
+    expect(afterLogin).toContain('pokemon=pikachu');
   });
 
   it('S4j: leaving a returnUrl login for plain login clears the stale destination', async () => {

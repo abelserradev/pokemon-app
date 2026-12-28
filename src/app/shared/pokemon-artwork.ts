@@ -41,6 +41,27 @@ export function resolveArtworkFromTeamItem(item: TeamPokemonItem): string {
   });
 }
 
+/** Detail artwork: shiny official art when asked, otherwise the usual front art. */
+export function resolveDetailArtwork(
+  pokemon: Pokemon | null | undefined,
+  shiny: boolean
+): string {
+  if (!pokemon) {
+    return '';
+  }
+
+  if (shiny) {
+    const shinyArt = pokemon.sprites?.other?.['official-artwork']?.front_shiny?.trim();
+    if (shinyArt) {
+      return shinyArt;
+    }
+    // FIXME: some cached details were stored before front_shiny was kept on the model.
+    return pokemon.sprites?.front_shiny?.trim() || resolvePokemonArtwork({ pokemon });
+  }
+
+  return resolvePokemonArtwork({ pokemon });
+}
+
 export function typeNamesFromPokemon(pokemon: Pokemon | null | undefined): string[] {
   if (!pokemon?.types?.length) {
     return [];

@@ -69,7 +69,8 @@ export class Login implements OnInit {
 
     this.authService.login(user).subscribe({
       next: () => {
-        this.router.navigate([this.returnUrl || '/home']);
+        // returnUrl may carry ?pokemon=; navigate() would treat that as a path segment.
+        void this.router.navigateByUrl(this.returnUrl || '/home');
       },
       error: (error: any) => {
         this.errorMessage = error.error?.detail || error.message || 'Error en el login';

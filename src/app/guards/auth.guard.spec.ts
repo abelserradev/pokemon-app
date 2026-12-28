@@ -76,4 +76,15 @@ describe('authGuard S4 return to the requested route', () => {
     expect(TestBed.inject(Router).url).toBe('/equipo');
     expect(harness.routeNativeElement?.textContent).toContain('equipo');
   });
+
+  it('S5j: /equipo?pokemon=pikachu without a session keeps the pokemon query on login', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/equipo?pokemon=pikachu');
+    const router = TestBed.inject(Router);
+    const decoded = decodeURIComponent(router.url);
+
+    expect(router.url).toContain('/login');
+    expect(decoded).toContain('/equipo');
+    expect(decoded).toContain('pokemon=pikachu');
+  });
 });

@@ -7,12 +7,14 @@ import { Register } from './pages/register/register';
 import { Login } from './pages/login/login';
 import { authGuard } from './guards/auth.guard';
 import { PokemonTeams } from './pages/pokemon-teams/pokemon-teams';
+import { PokemonDetail } from './pages/pokemon-detail/pokemon-detail';
 
 
 export const routes: Routes = [
   { path: '', redirectTo: '/home', pathMatch: 'full' },
   { path: 'home', component: Home },
   { path: 'pokemon', component: PokemonComponent },
+  { path: 'pokemon/:id', component: PokemonDetail },
   {
     path: 'equipo',
     component: Team,

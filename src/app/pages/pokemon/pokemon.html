@@ -115,7 +115,7 @@
         <div class="search-result">
           <button (click)="clearSearch()" class="back-button">← Volver a la lista</button>
           <div class="pokemon-grid">
-            <div class="pokemon-card featured">
+            <a class="pokemon-card featured" [routerLink]="['/pokemon', searchedPokemon.id]">
               <div class="pokemon-sprite">
                 <img [src]="searchedPokemon.sprites.front_default" [alt]="searchedPokemon.name" />
               </div>
@@ -146,14 +146,14 @@
                   </div>
                 }
               </div>
-            </div>
+            </a>
           </div>
         </div>
       } @else {
         <!-- Grid de Pokemon normal -->
         <div class="pokemon-grid">
           @for (pokemon of pokemonList; track pokemon.id) {
-            <div class="pokemon-card">
+            <a class="pokemon-card" [routerLink]="['/pokemon', pokemon.id]">
               <div class="pokemon-sprite">
                 <img [src]="pokemon.sprites.front_default" [alt]="pokemon.name" />
               </div>
@@ -183,7 +183,7 @@
                   </div>
                 }
               </div>
-            </div>
+            </a>
           }
         </div>
 
