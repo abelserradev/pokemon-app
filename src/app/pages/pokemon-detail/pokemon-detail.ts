@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, TitleCasePipe } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { PokemonService, Pokemon } from '../../services/pokemon.service';
@@ -14,6 +15,9 @@ const STAT_LABELS: Record<string, string> = {
   'special-defense': 'Defensa Especial',
   speed: 'Velocidad'
 };
+
+const FALLBACK_TITLE = 'Detalle de Pokémon';
+const titleCase = new TitleCasePipe();
 
 interface DetailLoad {
   pokemon: Pokemon | null;
@@ -29,6 +33,7 @@ interface DetailLoad {
 })
 export class PokemonDetail implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
 
   pokemon: Pokemon | null = null;
   loading = false;
@@ -52,6 +57,7 @@ export class PokemonDetail implements OnInit {
         this.loading = false;
         this.pokemon = loaded.pokemon;
         this.error = loaded.error;
+        this.updateTitle();
       });
   }
 
@@ -67,10 +73,23 @@ export class PokemonDetail implements OnInit {
     this.shiny = !this.shiny;
   }
 
+  // On route reuse paramMap emits before the router reapplies the static title,
+  // so the update waits a microtask or a cached name would be overwritten.
+  private updateTitle(): void {
+    queueMicrotask(() => {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const page = this.pokemon ? titleCase.transform(this.pokemon.name) : FALLBACK_TITLE;
+      this.title.setTitle(`${page} | Battle Pokemon`);
+    });
+  }
+
   private loadDetail(rawId: string | null): Observable<DetailLoad> {
     this.shiny = false;
     this.pokemon = null;
     this.error = null;
+    this.updateTitle();
 
     const id = Number(rawId);
     if (!rawId || !Number.isInteger(id) || id < 1) {

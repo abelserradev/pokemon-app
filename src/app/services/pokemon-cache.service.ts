@@ -14,6 +14,12 @@ export interface CachedPokemon {
   timestamp: number;
 }
 
+/** Active type filter of the list and the page shown within its results. */
+export interface TypeFilterState {
+  type: string;
+  page: number;
+}
+
 /** Metadata used to decide whether a full refetch is needed. */
 interface CacheMeta {
   /** PokeAPI /pokemon resource count — bumps when new species are added. */
@@ -47,6 +53,8 @@ export class PokemonCacheService {
 
   private currentGenerationSubject = new BehaviorSubject<number>(1);
   private currentPageSubject = new BehaviorSubject<number>(1);
+  // Session-only, and separate from the unfiltered page so neither overwrites the other.
+  private typeFilter: TypeFilterState | null = null;
 
   constructor(private readonly http: HttpClient) {
     this.hydrateFromStorage();
@@ -248,6 +256,14 @@ export class PokemonCacheService {
 
   setCurrentPage(page: number): void {
     this.currentPageSubject.next(page);
+  }
+
+  getTypeFilter(): TypeFilterState | null {
+    return this.typeFilter ? { ...this.typeFilter } : null;
+  }
+
+  setTypeFilter(filter: TypeFilterState | null): void {
+    this.typeFilter = filter ? { ...filter } : null;
   }
 
   private hydrateFromStorage(): void {

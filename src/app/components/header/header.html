@@ -1,4 +1,4 @@
-<header class="header">
+<header class="header" (keydown.escape)="closeMenuWithEscape(menuToggle)" (focusout)="closeMenuOnFocusLeave($event)">
   <div class="header-container">
     <!-- Sección izquierda - Navegación -->
     <nav class="nav-section">
@@ -34,19 +34,22 @@
 
     <!-- Botón hamburguesa para móviles -->
     <button
+      #menuToggle
+      type="button"
       class="hamburger-btn"
       (click)="toggleMenu()"
       [class.active]="isMenuOpen"
-      aria-label="Toggle navigation menu"
-      aria-expanded="isMenuOpen"
+      aria-label="Menú de navegación"
+      aria-controls="mobile-menu"
+      [attr.aria-expanded]="isMenuOpen"
     >
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
-      <span class="hamburger-line"></span>
+      <span class="hamburger-line" aria-hidden="true"></span>
+      <span class="hamburger-line" aria-hidden="true"></span>
+      <span class="hamburger-line" aria-hidden="true"></span>
     </button>
 
     <!-- Menú móvil -->
-    <div class="mobile-menu" [class.open]="isMenuOpen">
+    <div id="mobile-menu" class="mobile-menu" [class.open]="isMenuOpen">
       <div class="mobile-nav">
         <a routerLink="/" class="mobile-link" (click)="onNavigation()">Inicio</a>
         <a routerLink="/pokemon" class="mobile-link" (click)="onNavigation()">Pokemon</a>

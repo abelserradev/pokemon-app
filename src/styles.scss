@@ -9,3 +9,37 @@ body {
   -moz-osx-font-smoothing: grayscale;
   box-sizing: border-box;
 }
+
+/* ===================================
+   FOCO DE TECLADO
+   =================================== */
+
+// Evita que el header fijo tape el control enfocado al navegar con Tab
+html {
+  scroll-padding-top: 6rem;
+}
+
+// Doble tono para que se distinga sobre cualquier fondo. !important porque
+// las sombras de los componentes (con el encapsulado de Angular) lo pisarían.
+// Un componente adapta el anillo con las variables --focus-*.
+:is(a, button, input, select, textarea, summary, [tabindex]:not(.holo-card__canvas)):focus-visible {
+  outline: 3px solid var(--focus-color, #014471) !important;
+  outline-offset: var(--focus-offset, 2px) !important;
+  box-shadow: var(--focus-ring, 0 0 0 6px var(--focus-halo, #ffffff)) !important;
+}
+
+.header,
+.footer,
+.generations-bar,
+.hero-section {
+  --focus-color: #f5d05f;
+  --focus-halo: #473822;
+}
+
+// El desplegable de generaciones es blanco y recorta su contenido:
+// el anillo vuelve al tono base y se dibuja hacia dentro.
+.generations-bar .dropdown-menu {
+  --focus-color: #014471;
+  --focus-offset: -5px;
+  --focus-ring: inset 0 0 0 6px #ffffff;
+}
