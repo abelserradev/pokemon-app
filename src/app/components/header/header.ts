@@ -39,6 +39,20 @@ export class Header implements OnInit {
     this.isMenuOpen = false;
   }
 
+  closeMenuWithEscape(toggle: HTMLElement) {
+    if (!this.isMenuOpen) return;
+    this.closeMenu();
+    toggle.focus();
+  }
+
+  closeMenuOnFocusLeave(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    // A null target happens on taps in Safari; closing then would swallow the click.
+    if (next && !(event.currentTarget as HTMLElement).contains(next)) {
+      this.closeMenu();
+    }
+  }
+
   onNavigation() {
     this.closeMenu();
   }

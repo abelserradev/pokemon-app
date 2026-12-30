@@ -42,6 +42,14 @@ export interface Pokemon {
       };
     }>;
   }>;
+  species?: NamedResource;
+  forms?: NamedResource[];
+  is_default?: boolean;
+}
+
+export interface NamedResource {
+  name: string;
+  url: string;
 }
 
 export interface PokemonListResponse {

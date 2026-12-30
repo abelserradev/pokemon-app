@@ -107,7 +107,9 @@
     display: flex;
     gap: 1rem;
     overflow-x: auto;
-    padding: 1rem 0;
+    // Margen interior para que el scroll no recorte el anillo de foco
+    padding: 1rem 6px;
+    margin: 0 -6px;
   }
 
   .pokemon-nav-item {
@@ -286,7 +288,6 @@
         transition: border-color 0.3s ease;
 
         &:focus {
-          outline: none;
           border-color: #667eea;
         }
 
@@ -527,7 +528,7 @@
 
     .nav-container {
       gap: 0.5rem;
-      padding: 0.5rem 0;
+      padding: 0.5rem 6px;
     }
 
     .pokemon-nav-item {
@@ -712,6 +713,10 @@
 
   .training-content {
     padding: 0.75rem;
+  }
+
+  .pokemon-navigation .nav-container {
+    margin: 0 -4px; // La página solo deja 0.25rem de padding
   }
 
   .pokemon-navigation .pokemon-nav-item {

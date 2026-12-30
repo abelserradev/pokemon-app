@@ -1,0 +1,111 @@
+<section
+  class="detail-block"
+  data-testid="evolution-block"
+  aria-labelledby="evolution-title"
+>
+  <h2 #heading id="evolution-title" tabindex="-1">Evolución</h2>
+
+  <p
+    class="visually-hidden"
+    aria-live="polite"
+    data-testid="evolution-announcement"
+  >
+    {{ block.announcement() }}
+  </p>
+
+  @let state = block.state();
+  @if (state.status === "loading") {
+    <p class="block-status" data-testid="evolution-loading" role="status">
+      Cargando evolución…
+    </p>
+  } @else if (state.status === "error") {
+    <div class="block-error" data-testid="evolution-error" role="alert">
+      <p>No se pudo cargar la evolución.</p>
+      <button
+        type="button"
+        class="block-retry"
+        data-testid="evolution-retry"
+        (click)="block.retry(heading)"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (state.status === "empty") {
+    <p class="block-status" data-testid="evolution-empty">
+      {{ state.message ?? block.emptyMessage }}
+    </p>
+  } @else {
+    <ul
+      class="evolution-tree"
+      [class.evolution-tree--linear]="state.data.linear"
+      role="list"
+      data-testid="evolution-content"
+    >
+      <ng-container
+        *ngTemplateOutlet="stage; context: { $implicit: state.data.root }"
+      />
+    </ul>
+  }
+</section>
+
+<ng-template #stage let-node let-parent="parent">
+  <li
+    class="evolution-node"
+    data-testid="evolution-node"
+    [attr.data-pokemon-id]="node.pokemonId"
+  >
+    <a
+      class="evolution-link"
+      data-testid="evolution-link"
+      [routerLink]="['/pokemon', node.pokemonId]"
+      [attr.aria-current]="node.current ? 'page' : null"
+      [attr.aria-labelledby]="'evolution-name-' + node.speciesId"
+      [attr.aria-describedby]="
+        node.condition ? 'evolution-origin-' + node.speciesId : null
+      "
+    >
+      <img
+        [src]="artwork(node.pokemonId)"
+        alt=""
+        loading="lazy"
+        width="96"
+        height="96"
+      />
+      <span class="evolution-text">
+        <span
+          class="evolution-name"
+          [id]="'evolution-name-' + node.speciesId"
+          data-testid="evolution-name"
+          >{{ node.name }}</span
+        >
+        @if (node.condition) {
+          <span class="evolution-condition" data-testid="evolution-condition">{{
+            node.condition
+          }}</span>
+        }
+      </span>
+    </a>
+    @if (node.condition) {
+      <!-- Hidden text still feeds aria-describedby and leaves the visible condition untouched. -->
+      <span hidden [id]="'evolution-origin-' + node.speciesId"
+        >Evoluciona de {{ parent }}: {{ node.condition }}</span
+      >
+    }
+    @if (node.children.length) {
+      <ul
+        class="evolution-children"
+        [class.evolution-children--split]="node.children.length > 1"
+        role="list"
+      >
+        @for (child of node.children; track child.speciesId) {
+          <ng-container
+            *ngTemplateOutlet="
+              stage;
+              context: { $implicit: child, parent: node.name }
+            "
+          />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

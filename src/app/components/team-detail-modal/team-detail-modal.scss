@@ -78,9 +78,10 @@
 .pokemon-tabs {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
   overflow-x: auto;
-  padding-bottom: 0.5rem;
+  // Margen interior para que el scroll no recorte el anillo de foco
+  padding: 8px 8px 0.5rem;
+  margin: -8px -8px 1.5rem;
 }
 
 .pokemon-tab {
@@ -188,12 +189,10 @@
       border: 2px solid #4FB6BE;
       border-radius: 6px;
       font-size: 1rem;
-      outline: none;
-      transition: all 0.3s ease;
+      transition: border-color 0.3s ease;
 
       &:focus {
         border-color: #014471;
-        box-shadow: 0 0 0 3px rgba(1, 68, 113, 0.1);
       }
     }
 
@@ -698,12 +697,10 @@
     font-size: 0.95rem;
     background: white;
     cursor: pointer;
-    outline: none;
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease;
 
     &:focus {
       border-color: #014471;
-      box-shadow: 0 0 0 3px rgba(1, 68, 113, 0.1);
     }
 
     option {
@@ -740,12 +737,10 @@
     border: 2px solid #4FB6BE;
     border-radius: 6px;
     font-size: 0.95rem;
-    outline: none;
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease;
 
     &:focus {
       border-color: #014471;
-      box-shadow: 0 0 0 3px rgba(1, 68, 113, 0.1);
     }
 
     &::placeholder {
@@ -857,3 +852,50 @@
   }
 }
 
+// Controles bloqueados mientras se guardan naturaleza y objeto
+.modal-content button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+  transform: none;
+}
+
+// Con content-box el padding sacaba el modal de la pantalla en móvil
+@media (max-width: 768px) {
+  .modal-overlay {
+    box-sizing: border-box;
+  }
+
+  .modal-content {
+    padding: 1rem;
+  }
+}
+
+.sync-notice {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff3cd;
+  border-left: 4px solid #b8860b;
+  border-radius: 6px;
+  color: #473822;
+  font-size: 0.95rem;
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+}
+
+.btn-resync {
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  background: #1f6f76;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #014471;
+  }
+}

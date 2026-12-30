@@ -1,9 +1,20 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { Injectable, NgZone, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { BehaviorSubject, MonoTypeOperatorFunction, Observable, Subscription, TimeoutError, defer, of, throwError } from 'rxjs';
+import { tap, catchError, map, switchMap } from 'rxjs/operators';
 import { PokemonTeam, PokemonTeamCreate, PokemonTeamUpdate, PokemonTeamMemberCreate } from '../shared/interfaces';
 import { TeamPokemonItem } from '../shared/team-pokemon.types';
+import { LoadoutPatch, LoadoutUnconfirmedError, TeamChangedError, TeamMemberPayload, TeamMemberTarget, buildLoadoutUpdate, hasLoadout, sanitizeLoadoutPatch } from '../shared/team-member-payload';
+
+// El modal queda bloqueado durante el guardado, así que no puede esperar indefinidamente.
+export const TEAM_READ_TIMEOUT_MS = 15000;
+export const TEAM_WRITE_TIMEOUT_MS = 30000;
+
+// En estos casos el servidor pudo haber aplicado el PUT aunque no llegara respuesta.
+function isUncertainOutcome(error: unknown): boolean {
+  if (error instanceof TimeoutError) return true;
+  return error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
+}
 import { environment } from '../../environments/environment';
 
 interface LoadForTrainingResponse {
@@ -28,7 +39,107 @@ export class PokemonTeamsService {
     return this.teamsSubject.value;
   }
 
+  private zone = inject(NgZone);
+  private writeQueues = new Map<number, Array<() => void>>();
+  private unsyncedTeams = new Set<number>();
+
   constructor(private http: HttpClient) {}
+
+  /** Hay una escritura en curso o en cola para este equipo. */
+  isTeamWriting(teamId: number): boolean {
+    return this.writeQueues.has(teamId);
+  }
+
+  /** Se desconoce el resultado de un PUT: los ids locales pueden no ser válidos. */
+  needsResync(teamId: number): boolean {
+    return this.unsyncedTeams.has(teamId);
+  }
+
+  resyncTeam(teamId: number): Observable<PokemonTeam> {
+    return this.enqueueWrite(teamId, () => this.readTeam(teamId).pipe(
+      tap(team => {
+        this.replaceCachedTeam(teamId, team);
+        this.unsyncedTeams.delete(teamId);
+      })
+    ));
+  }
+
+  // Una escritura por equipo a la vez: un PATCH entre el GET y el PUT se perdería.
+  // Si la cola está libre arranca de forma síncrona.
+  private enqueueWrite<T>(teamId: number, write: () => Observable<T>): Observable<T> {
+    return new Observable<T>(subscriber => {
+      let queue = this.writeQueues.get(teamId);
+      let started = false;
+      let released = false;
+      let inner: Subscription | undefined;
+      const release = () => {
+        if (released || !queue) return;
+        released = true;
+        if (!started) {
+          queue.splice(queue.indexOf(start), 1);
+          return;
+        }
+        const next = queue.shift();
+        if (next) {
+          next();
+        } else {
+          this.writeQueues.delete(teamId);
+        }
+      };
+      const start = () => {
+        started = true;
+        inner = defer(write).subscribe({
+          next: value => {
+            release();
+            subscriber.next(value);
+          },
+          error: error => {
+            release();
+            subscriber.error(error);
+          },
+          complete: () => {
+            release();
+            subscriber.complete();
+          }
+        });
+      };
+
+      subscriber.add(() => {
+        inner?.unsubscribe();
+        release();
+      });
+      if (queue) {
+        queue.push(start);
+      } else {
+        queue = [];
+        this.writeQueues.set(teamId, queue);
+        start();
+      }
+    });
+  }
+
+  // El temporizador corre fuera de la zona: no necesita detección de cambios hasta vencer.
+  private withTimeout<T>(ms: number): MonoTypeOperatorFunction<T> {
+    return source => new Observable<T>(subscriber => {
+      const handle = this.zone.runOutsideAngular(() =>
+        setTimeout(() => this.zone.run(() => subscriber.error(new TimeoutError())), ms)
+      );
+      subscriber.add(() => clearTimeout(handle));
+      subscriber.add(source.subscribe(subscriber));
+    });
+  }
+
+  private readTeam(teamId: number): Observable<PokemonTeam> {
+    return this.getTeamById(teamId).pipe(
+      this.withTimeout(TEAM_READ_TIMEOUT_MS),
+      map(team => {
+        if (!team || !Array.isArray(team.team_members) || team.id !== teamId) {
+          throw new Error('Unexpected team response');
+        }
+        return team;
+      })
+    );
+  }
 
   // Cargar todos los equipos del usuario
   loadTeams(): Observable<PokemonTeam[]> {
@@ -124,16 +235,72 @@ export class PokemonTeamsService {
 
   // Actualizar un equipo existente
   updateTeam(teamId: number, teamData: PokemonTeamUpdate): Observable<PokemonTeam> {
+    return this.enqueueWrite(teamId, () => this.putTeam(teamId, teamData));
+  }
+
+  private putTeam(teamId: number, teamData: PokemonTeamUpdate): Observable<PokemonTeam> {
     return this.http.put<PokemonTeam>(`${this.apiUrl}/teams/${teamId}`, teamData).pipe(
-      tap(updatedTeam => {
-        const teams = this.teamsSubject.value;
-        const index = teams.findIndex(t => t.id === teamId);
-        if (index !== -1) {
-          teams[index] = updatedTeam;
-          this.teamsSubject.next([...teams]);
+      tap(updatedTeam => this.replaceCachedTeam(teamId, updatedTeam))
+    );
+  }
+
+  // Naturaleza y objeto solo se pueden editar con PUT, que recrea todos los miembros.
+  // Cada suscripción relee el equipo: el estado local puede estar desfasado.
+  // Sin reintento automático para no reescribir el equipo con datos viejos.
+  updateTeamMemberLoadout(teamId: number, target: TeamMemberTarget, patch: LoadoutPatch): Observable<PokemonTeam> {
+    const changes = sanitizeLoadoutPatch(patch);
+    if (!changes) {
+      return throwError(() => new Error('Invalid nature or held item'));
+    }
+    const { id, position, pokemon_id } = target;
+    const member = { id, position, pokemon_id };
+
+    return this.enqueueWrite(teamId, () => this.readTeam(teamId).pipe(
+      switchMap(freshTeam => {
+        this.unsyncedTeams.delete(teamId);
+        let teamMembers: TeamMemberPayload[];
+        try {
+          teamMembers = buildLoadoutUpdate(freshTeam.team_members, member, changes);
+        } catch (error) {
+          // La lista en caché también está vieja; así reabrir el equipo muestra los datos actuales.
+          if (error instanceof TeamChangedError) {
+            this.replaceCachedTeam(teamId, freshTeam);
+          }
+          throw error;
         }
+        return this.putTeam(teamId, { team_members: teamMembers }).pipe(
+          this.withTimeout(TEAM_WRITE_TIMEOUT_MS),
+          catchError(error => {
+            if (!isUncertainOutcome(error)) throw error;
+            return this.confirmLoadout(teamId, member, changes);
+          })
+        );
+      })
+    ));
+  }
+
+  private confirmLoadout(teamId: number, target: TeamMemberTarget, changes: LoadoutPatch): Observable<PokemonTeam> {
+    return this.readTeam(teamId).pipe(
+      catchError(() => {
+        this.unsyncedTeams.add(teamId);
+        return throwError(() => new LoadoutUnconfirmedError(null));
+      }),
+      switchMap(team => {
+        this.replaceCachedTeam(teamId, team);
+        return hasLoadout(team.team_members, target, changes)
+          ? of(team)
+          : throwError(() => new LoadoutUnconfirmedError(team));
       })
     );
+  }
+
+  private replaceCachedTeam(teamId: number, team: PokemonTeam): void {
+    const teams = this.teamsSubject.value;
+    const index = teams.findIndex(t => t.id === teamId);
+    if (index !== -1) {
+      teams[index] = team;
+      this.teamsSubject.next([...teams]);
+    }
   }
 
   // Eliminar un equipo
@@ -165,11 +332,10 @@ export class PokemonTeamsService {
   toggleTeamFavorite(teamId: number): Observable<PokemonTeam> {
     return this.http.patch<PokemonTeam>(`${this.apiUrl}/teams/${teamId}/favorite`, {}).pipe(
       tap(updatedTeam => {
-        const teams = this.teamsSubject.value;
-        const index = teams.findIndex(t => t.id === teamId);
-        if (index !== -1) {
-          teams[index] = updatedTeam;
-          this.teamsSubject.next([...teams]);
+        // Una respuesta tardía no debe devolver miembros con ids viejos.
+        const cached = this.teamsSubject.value.find(t => t.id === teamId);
+        if (cached) {
+          this.replaceCachedTeam(teamId, { ...cached, is_favorite: updatedTeam.is_favorite, updated_at: updatedTeam.updated_at });
         }
       })
     );
@@ -220,7 +386,7 @@ export class PokemonTeamsService {
 
   // Actualizar EVs del equipo guardado después de entrenar
   updateTeamEVs(teamId: number, updatedMembers: any[]): Observable<any> {
-    return this.http.patch(
+    return this.enqueueWrite(teamId, () => this.http.patch(
       `${this.apiUrl}/teams/${teamId}/update-evs`,
       { updated_members: updatedMembers }
     ).pipe(
@@ -230,7 +396,7 @@ export class PokemonTeamsService {
       catchError(error => {
         throw error;
       })
-    );
+    ));
   }
 
   // Obtener ID del equipo actualmente en training
@@ -246,7 +412,7 @@ export class PokemonTeamsService {
 
   // Actualizar nickname de un miembro del equipo
   updateTeamMemberNickname(teamId: number, memberId: number, nickname?: string): Observable<any> {
-    return this.http.patch(
+    return this.enqueueWrite(teamId, () => this.http.patch(
       `${this.apiUrl}/teams/${teamId}/members/${memberId}/nickname`,
       { nickname: nickname || null }
     ).pipe(
@@ -265,12 +431,12 @@ export class PokemonTeamsService {
       catchError(error => {
         throw error;
       })
-    );
+    ));
   }
 
   // Actualizar nivel de un miembro del equipo
   updateTeamMemberLevel(teamId: number, memberId: number, level: number): Observable<any> {
-    return this.http.patch(
+    return this.enqueueWrite(teamId, () => this.http.patch(
       `${this.apiUrl}/teams/${teamId}/members/${memberId}/level`,
       { level }
     ).pipe(
@@ -289,7 +455,7 @@ export class PokemonTeamsService {
       catchError(error => {
         throw error;
       })
-    );
+    ));
   }
 
   updateTeamMemberMoves(
@@ -302,7 +468,7 @@ export class PokemonTeamsService {
       move_4?: string;
     }
   ): Observable<any> {
-    return this.http.patch(
+    return this.enqueueWrite(teamId, () => this.http.patch(
       `${this.apiUrl}/teams/${teamId}/members/${memberId}/moves`,
       moves
     ).pipe(
@@ -333,6 +499,6 @@ export class PokemonTeamsService {
       catchError(error => {
         throw error;
       })
-    );
+    ));
   }
 }

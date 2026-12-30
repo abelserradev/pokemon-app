@@ -19,7 +19,7 @@
 .detail-error a:focus-visible,
 .team-link:focus-visible,
 .shiny-toggle:focus-visible {
-  outline: 3px solid #5b85ce;
+  outline: 3px solid #014471;
   outline-offset: 2px;
 }
 
@@ -32,6 +32,19 @@
   padding: 1.25rem 1.5rem;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   color: #473822;
+}
+
+.detail-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.detail-error-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .detail-sheet {
@@ -81,25 +94,6 @@
   color: #ffffff;
   text-transform: capitalize;
 }
-
-.type-normal { background: #6f6f4e; }
-.type-fire { background: #a34e16; }
-.type-water { background: #3d5fbf; }
-.type-electric { background: #8a6d00; }
-.type-grass { background: #3f7d28; }
-.type-ice { background: #3d7a7a; }
-.type-fighting { background: #C03028; }
-.type-poison { background: #A040A0; }
-.type-ground { background: #7a6230; }
-.type-flying { background: #5c4d99; }
-.type-psychic { background: #c23d6e; }
-.type-bug { background: #6d7a12; }
-.type-rock { background: #7a6a22; }
-.type-ghost { background: #705898; }
-.type-dragon { background: #7038F8; }
-.type-dark { background: #705848; }
-.type-steel { background: #6d6d86; }
-.type-fairy { background: #a14d68; }
 
 .detail-abilities h2,
 .detail-stats h2 {

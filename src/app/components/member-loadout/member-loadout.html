@@ -1,0 +1,179 @@
+<section
+  class="loadout"
+  data-testid="loadout"
+  aria-labelledby="loadout-title"
+  (keydown.escape)="onEscape($event)"
+>
+  <h4 id="loadout-title">Naturaleza y objeto</h4>
+  <p class="sr-only" role="status" data-testid="loadout-progress">
+    {{ saving ? "Guardando…" : "" }}
+  </p>
+
+  @if (editing) {
+    <form
+      class="loadout-form"
+      novalidate
+      [attr.aria-busy]="saving"
+      (submit)="save($event)"
+    >
+      <div class="loadout-fields">
+        <div class="loadout-field">
+          <label for="loadout-nature">Naturaleza</label>
+          <select
+            #natureSelect
+            id="loadout-nature"
+            [disabled]="formLocked"
+            (input)="setNature($event)"
+            (change)="setNature($event)"
+          >
+            <option value="" [selected]="draft.nature === ''">
+              Sin naturaleza
+            </option>
+            @if (unknownNature !== null) {
+              <option
+                [value]="unknownNature"
+                [selected]="draft.nature === unknownNature"
+              >
+                {{ unknownNature }}
+              </option>
+            }
+            @for (nature of natures; track nature.slug) {
+              <option
+                [value]="nature.slug"
+                [selected]="draft.nature === nature.slug"
+              >
+                {{ nature.label }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="loadout-field">
+          <label for="loadout-item">Objeto</label>
+          <input
+            id="loadout-item"
+            type="text"
+            list="loadout-items"
+            autocomplete="off"
+            placeholder="Sin objeto"
+            [attr.maxlength]="itemMaxLength"
+            [value]="draft.item"
+            [disabled]="formLocked"
+            [attr.aria-invalid]="itemInvalid ? 'true' : null"
+            [attr.aria-describedby]="
+              itemInvalid ? 'loadout-item-error' : 'loadout-item-hint'
+            "
+            (input)="setItem($event)"
+            (change)="setItem($event)"
+          />
+          <datalist id="loadout-items">
+            @for (item of items; track item.slug) {
+              <option [value]="item.name"></option>
+            }
+          </datalist>
+          <div>
+            <div aria-live="polite" data-testid="loadout-item-live">
+              @if (itemInvalid) {
+                <p
+                  id="loadout-item-error"
+                  class="loadout-field-error"
+                  data-testid="loadout-item-error"
+                >
+                  Usa solo letras, números, espacios y - _ ' .
+                </p>
+              }
+            </div>
+            @if (!itemInvalid) {
+              <p id="loadout-item-hint" class="loadout-hint">
+                Elige una sugerencia o escribe otro objeto. Déjalo vacío para
+                quitarlo.
+              </p>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (error) {
+        <p
+          class="loadout-notice loadout-notice--error"
+          data-testid="loadout-error"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      }
+
+      <div class="loadout-actions">
+        <button
+          #saveButton
+          type="submit"
+          class="loadout-btn loadout-btn--primary"
+          data-testid="loadout-save"
+          [disabled]="!canSave"
+          [attr.aria-describedby]="locked ? 'loadout-locked-hint' : null"
+        >
+          {{ saving ? "Guardando…" : "Guardar cambios" }}
+        </button>
+        <button
+          type="button"
+          class="loadout-btn loadout-btn--secondary"
+          data-testid="loadout-cancel"
+          [disabled]="formLocked"
+          (click)="cancel()"
+        >
+          Cancelar
+        </button>
+        @if (locked) {
+          <p id="loadout-locked-hint" class="loadout-hint">
+            {{ lockedReason }}
+          </p>
+        }
+      </div>
+    </form>
+  } @else {
+    <dl class="loadout-values">
+      <div class="loadout-value">
+        <dt>Naturaleza</dt>
+        <dd data-testid="loadout-nature-value" [class.is-empty]="!hasNature">
+          {{ natureText }}
+        </dd>
+      </div>
+      <div class="loadout-value">
+        <dt>Objeto</dt>
+        <dd data-testid="loadout-item-value" [class.is-empty]="!hasItem">
+          {{ itemText }}
+        </dd>
+      </div>
+    </dl>
+
+    @if (showSuccess) {
+      <p
+        id="loadout-success"
+        class="loadout-notice loadout-notice--success"
+        data-testid="loadout-success"
+        role="status"
+      >
+        Cambios guardados.
+      </p>
+    }
+
+    <div class="loadout-actions">
+      <button
+        #editButton
+        type="button"
+        class="loadout-btn loadout-btn--edit"
+        data-testid="loadout-edit"
+        [disabled]="locked"
+        [attr.aria-describedby]="editDescription"
+        (click)="startEditing()"
+      >
+        Editar naturaleza y objeto
+      </button>
+      @if (locked) {
+        <p id="loadout-locked-hint" class="loadout-hint">
+          {{ lockedReason }}
+        </p>
+      }
+    </div>
+  }
+</section>
