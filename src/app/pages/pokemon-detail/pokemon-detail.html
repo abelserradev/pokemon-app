@@ -2,9 +2,14 @@
   <a class="detail-back" routerLink="/pokemon">Volver a Pokemon</a>
 
   @if (error) {
-    <div class="detail-error" role="alert">
+    <div class="detail-error" role="alert" tabindex="-1">
       <p>{{ error }}</p>
-      <a routerLink="/pokemon">Volver a Pokemon</a>
+      <div class="detail-error-actions">
+        @if (canRetry) {
+          <button class="block-retry" data-testid="detail-retry" type="button" (click)="retry()">Reintentar</button>
+        }
+        <a routerLink="/pokemon">Volver a Pokemon</a>
+      </div>
     </div>
   } @else if (loading) {
     <p class="detail-loading" role="status">Cargando detalle…</p>
@@ -19,11 +24,11 @@
       />
 
       <div class="detail-copy">
-        <h1>{{ pokemon.name | titlecase }}</h1>
+        <h1 tabindex="-1">{{ pokemon.name | titlecase }}</h1>
         <p class="detail-number">#{{ pokemon.id }}</p>
 
         <div class="pokemon-types">
-          @for (type of pokemon.types; track type.type.name) {
+          @for (type of pokemon.types; track $index) {
             <span class="type-badge" [class]="'type-' + type.type.name">
               {{ type.type.name }}
             </span>
@@ -72,5 +77,12 @@
         </a>
       </div>
     </article>
+
+    <!-- Tracked by id so each Pokémon gets fresh blocks and drops stale responses. -->
+    @for (p of [pokemon]; track p.id) {
+      <app-form-selector [pokemon]="p" />
+      <app-type-matchups [types]="typeNames" />
+      <app-evolution-chain [pokemon]="p" />
+    }
   }
 </div>

@@ -1,0 +1,67 @@
+<section
+  class="detail-block"
+  data-testid="matchups-block"
+  aria-labelledby="matchups-title"
+>
+  <h2 #heading id="matchups-title" tabindex="-1">Debilidades y resistencias</h2>
+
+  <p
+    class="visually-hidden"
+    aria-live="polite"
+    data-testid="matchups-announcement"
+  >
+    {{ block.announcement() }}
+  </p>
+
+  @let state = block.state();
+  @if (state.status === "loading") {
+    <p class="block-status" data-testid="matchups-loading" role="status">
+      Cargando debilidades…
+    </p>
+  } @else if (state.status === "error") {
+    <div class="block-error" data-testid="matchups-error" role="alert">
+      <p>No se pudieron cargar las debilidades.</p>
+      <button
+        type="button"
+        class="block-retry"
+        data-testid="matchups-retry"
+        (click)="block.retry(heading)"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (state.status === "empty") {
+    <p class="block-status" data-testid="matchups-empty">
+      {{ block.emptyMessage }}
+    </p>
+  } @else {
+    <div data-testid="matchups-content">
+      @for (group of state.data; track group.key) {
+        <div class="matchup-group" [attr.data-testid]="'matchups-' + group.key">
+          <h3>{{ group.title }}</h3>
+          @if (group.items.length) {
+            <ul class="matchup-list" role="list">
+              @for (item of group.items; track item.type) {
+                <li
+                  class="matchup-badge"
+                  [class]="'type-' + item.type"
+                  data-testid="matchup"
+                  [attr.data-type]="item.type"
+                  [attr.data-multiplier]="item.multiplier"
+                >
+                  {{ item.label }}
+                  <strong>{{ formatMultiplier(item.multiplier) }}</strong>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="block-status" data-testid="matchups-none">Ninguna</p>
+          }
+        </div>
+      }
+      <p class="matchup-note" data-testid="matchups-note">
+        Calculado solo con los tipos; no considera habilidades.
+      </p>
+    </div>
+  }
+</section>

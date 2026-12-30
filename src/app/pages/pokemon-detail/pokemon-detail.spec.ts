@@ -357,6 +357,21 @@ describe('Pokemon detail S5 artwork, types, abilities, stats and team link', () 
       return;
     }
 
+    if (req.request.method === 'GET' && /\/type\/[a-z]+\/?$/.test(url)) {
+      req.flush({
+        pokemon: [],
+        damage_relations: {
+          double_damage_from: [],
+          half_damage_from: [],
+          no_damage_from: [],
+          double_damage_to: [],
+          half_damage_to: [],
+          no_damage_to: []
+        }
+      });
+      return;
+    }
+
     const named = url.match(/\/pokemon\/([a-z0-9-]+)\/?$/i);
     if (named && !/^\d+$/.test(named[1])) {
       const formName = named[1].toLowerCase();

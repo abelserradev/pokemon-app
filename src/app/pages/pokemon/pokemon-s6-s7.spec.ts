@@ -994,9 +994,8 @@ describe('PokemonComponent S6 stats toggle, S7 type filter and search', () => {
 
       await chooseType('water');
       await pressWithFocus(button('2', '.pagination'));
-      expect(document.activeElement)
-        .withContext('pagination')
-        .toBe(button('2', '.pagination'));
+      // S15a: focus follows the view to the start of the results.
+      expect(document.activeElement).withContext('pagination').toBe(content);
     });
   });
 

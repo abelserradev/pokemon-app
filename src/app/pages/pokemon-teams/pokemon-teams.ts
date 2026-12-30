@@ -161,9 +161,16 @@ export class PokemonTeams implements OnInit, OnDestroy {
 
 
   // Abrir modal de detalles del equipo
-  openTeamDetail(team: PokemonTeam): void {
+  openTeamDetail(team: PokemonTeam, event?: Event): void {
+    // El modal devuelve el foco al elemento activo; con ratón la tarjeta no lo tiene.
+    (event?.currentTarget as HTMLElement | undefined)?.querySelector<HTMLElement>('.team-open')?.focus({ preventScroll: true });
     this.selectedTeam = team;
     this.showDetailModal = true;
+  }
+
+  // Conserva los ids nuevos de los miembros tras guardar desde el modal
+  onTeamUpdated(team: PokemonTeam): void {
+    this.selectedTeam = team;
   }
 
   // Cerrar modal de detalles

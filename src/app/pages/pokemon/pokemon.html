@@ -147,7 +147,7 @@
   <!-- Siempre en el DOM: los lectores de pantalla ignoran regiones insertadas ya con texto -->
   <p class="visually-hidden" role="status" data-testid="list-announcer">{{ announcement }}</p>
 
-  <div class="pokemon-content" tabindex="-1">
+  <div class="pokemon-content" tabindex="-1" role="region" [attr.aria-label]="resultsLabel">
     <!-- Loading personalizado -->
     @if (loadingState$ | async; as loadingState) {
       @if (loadingState.isLoading && !loadingState.showOverlay) {

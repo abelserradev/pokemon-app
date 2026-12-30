@@ -190,18 +190,25 @@ export class PokemonComponent implements OnInit, OnDestroy {
     // totalPages still describes the previous list until the current load ends.
     if (this.listLoading) return;
     if (page >= 1 && page <= this.totalPages) {
+      const pageChanged = page !== this.currentPage;
+      const focusedBefore = document.activeElement;
       this.setPage(page);
       if (!this.selectedType) {
         this.cacheService.setCurrentPage(page);
-        await this.loadPokemon();
-        return;
       }
       const loadId = this.loadId + 1;
       await this.loadPokemon();
-      if (loadId === this.loadId) {
-        this.restoreFocus('.pagination .page-btn.active');
+      if (pageChanged && loadId === this.loadId) {
+        this.revealResults(loadId, focusedBefore);
       }
     }
+  }
+
+  get resultsLabel(): string {
+    const paged = this.totalPages > 1 && !this.loading && !this.error && !this.isSearchMode;
+    return paged
+      ? `Resultados, página ${this.currentPage} de ${this.totalPages}`
+      : 'Resultados';
   }
 
   async applyTypeFilter(type: string): Promise<void> {
@@ -522,14 +529,36 @@ export class PokemonComponent implements OnInit, OnDestroy {
 
   // Waits for the render that removes the pressed control. Focus the user
   // already moved elsewhere is left alone.
-  private restoreFocus(selector = '.pokemon-content'): void {
+  private restoreFocus(): void {
     const host = this.host.nativeElement;
     afterNextRender(() => {
-      const active = document.activeElement;
-      if (active && active !== document.body && active.isConnected) return;
-      const target = host.querySelector<HTMLElement>(selector) ?? host.querySelector<HTMLElement>('.pokemon-content');
-      target?.focus();
+      if (!this.focusIsLost()) return;
+      host.querySelector<HTMLElement>('.pokemon-content')?.focus();
     }, { injector: this.injector });
+  }
+
+  // Runs once the new page is rendered: while loading, the document is too
+  // short to reach the top of the results. Focus goes there too, so the next
+  // Tab lands on the first card instead of jumping back to the pagination.
+  private revealResults(loadId: number, focusedBefore: Element | null): void {
+    const host = this.host.nativeElement;
+    afterNextRender(() => {
+      const content = host.querySelector<HTMLElement>('.pokemon-content');
+      if (!content || loadId !== this.loadId) return;
+      const active = document.activeElement;
+      // Cached pages keep the pressed button focused, and Safari leaves focus
+      // wherever it was before the click. Only focus moved meanwhile is kept.
+      const movedAway = active !== focusedBefore && !content.contains(active) && !this.focusIsLost();
+      if (movedAway) return;
+      content.focus({ preventScroll: true });
+      // html's scroll-padding-top keeps the results clear of the fixed header.
+      content.scrollIntoView({ block: 'start' });
+    }, { injector: this.injector });
+  }
+
+  private focusIsLost(): boolean {
+    const active = document.activeElement;
+    return !active || active === document.body || !active.isConnected;
   }
 
   // El botón de error no puede solo ocultar el mensaje: la grilla seguiría vacía.

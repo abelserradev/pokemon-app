@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.form-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  li {
+    max-width: 100%;
+  }
+}
+
+.form-option {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  border: 2px solid #345f9e;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #2a4d82;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: #eef3fa;
+  }
+
+  &[aria-current="page"] {
+    background: #345f9e;
+    color: #ffffff;
+
+    // The check mark keeps the selection readable without relying on colour.
+    &::before {
+      content: "✓";
+      content: "✓" / "";
+    }
+  }
+}
+
+.form-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e4ddd2;
+
+  li {
+    margin-bottom: 0.35rem;
+    line-height: 1.45;
+  }
+}
+
+.form-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 12px;
+  background: #f5d05f;
+  color: #473822;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .form-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

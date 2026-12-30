@@ -88,6 +88,17 @@ export class PokemonService {
     return request;
   }
 
+  /**
+   * Forgets an in-memory request so the next getPokemonById starts a new one.
+   * Callers that gave up on a hung request use it; whoever is still subscribed
+   * keeps waiting, and a newer entry or the durable cache is left alone.
+   */
+  evictPokemonRequest(id: number, request: Observable<Pokemon>): void {
+    if (this.cache.get(id) === request) {
+      this.cache.delete(id);
+    }
+  }
+
   getPokemonByName(name: string): Observable<Pokemon> {
     const durable = this.pokemonCache.getDetailByName(name);
     if (durable) {
