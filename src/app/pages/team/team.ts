@@ -12,7 +12,7 @@ import { TeamService } from '../../services/team.service';
 import { TrainingService } from '../../services/training.service';
 import { FavoritesService } from '../../services/favorites.service';
 import { PokemonTeamsService } from '../../services/pokemon-team-service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { loginQueryFor } from '../../guards/auth-return';
 import { TeamPokemonItem } from '../../shared/team-pokemon.types';
 import {
@@ -62,12 +62,22 @@ export class Team implements OnInit {
     private trainingService: TrainingService,
     private favoritesService: FavoritesService,
     private teamsService: PokemonTeamsService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     this.loadingState$ = this.loadingService.loading$;
     this.loadTeamFromBackend();
+    // The detail link lands here as ?pokemon=pikachu; preselect it so Agregar al Equipo is ready.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const requested = (params.get('pokemon') || '').trim();
+      if (!/^[a-z0-9-]+$/.test(requested) || requested === this.searchTerm) {
+        return;
+      }
+      this.searchTerm = requested;
+      void this.searchPokemon();
+    });
 
     this.teamService.team$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((team) => {
       this.teamPokemon = team;

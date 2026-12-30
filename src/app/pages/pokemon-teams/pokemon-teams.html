@@ -35,10 +35,11 @@
           <div 
             class="team-card" 
             [class]="getTeamStatusClass(team)"
-            (click)="openTeamDetail(team)"
+            (click)="openTeamDetail(team, $event)"
           >
             <div class="team-header">
-              <h3>{{ team.team_name }}</h3>
+              <!-- Sin (click) propio: el evento sube a la tarjeta y abre el detalle una sola vez -->
+              <h3><button type="button" class="team-open" aria-haspopup="dialog">{{ team.team_name }}</button></h3>
               <div class="team-actions" (click)="$event.stopPropagation()">
                   <button 
                     class="btn-toggle-status"
@@ -103,5 +104,6 @@
   [team]="selectedTeam"
   [isVisible]="showDetailModal"
   (closed)="closeTeamDetail()"
+  (teamUpdated)="onTeamUpdated($event)"
   (trainTeam)="trainTeam($event)">
 </app-team-detail-modal>

@@ -4,10 +4,14 @@ import {
   provideHttpClientTesting,
   TestRequest
 } from '@angular/common/http/testing';
-import { provideZoneChangeDetection } from '@angular/core';
+import { Component, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { Pokemon } from '../../models/pokemon.model';
 import { PokemonComponent } from './pokemon.component';
+
+@Component({ standalone: true, template: 'detalle' })
+class PokemonDetailRouteStub {}
 
 const POKEAPI = 'https://pokeapi.co/api/v2';
 const POKEAPI_COUNT = 1351;
@@ -45,6 +49,7 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
   let fixture: ComponentFixture<PokemonComponent>;
   let httpMock: HttpTestingController;
   let failPokemonIds: boolean;
+  let router: Router;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -56,11 +61,17 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
       providers: [
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        // Cards will become links; current list tests must keep compiling.
+        provideRouter([
+          { path: 'pokemon', component: PokemonComponent },
+          { path: 'pokemon/:id', component: PokemonDetailRouteStub }
+        ])
       ]
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(PokemonComponent);
   });
 
@@ -236,6 +247,28 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
 
     const suggestion = suggestionTextMatching('pikachu');
     expect(suggestion).toContain('#25');
+  });
+
+  it('S5a: the list card for species-1 opens /pokemon/1', async () => {
+    await renderLoadedList();
+
+    const target = navigationTargetForCard(displayName(speciesName(1)));
+    expect(target)
+      .withContext('species-1 card needs a link or control targeting /pokemon/1')
+      .toBe('/pokemon/1');
+  });
+
+  it('S5b: the venusaur-mega search result opens /pokemon/10033', async () => {
+    await renderLoadedList();
+    await typeSearch('venusaur-mega');
+    chooseSuggestion('venusaur-mega');
+    await settleHttp();
+
+    expect(cardNames()).toContain(displayName('venusaur-mega'));
+    const target = navigationTargetForCard(displayName('venusaur-mega'));
+    expect(target)
+      .withContext('search result card needs a link or control targeting /pokemon/10033')
+      .toBe('/pokemon/10033');
   });
 
   async function renderLoadedList(): Promise<void> {
@@ -443,7 +476,51 @@ describe('PokemonComponent catalog bounds and suggestion ids', () => {
     expect(item).withContext(`visible suggestion for ${name}`).toBeTruthy();
     return (item!.textContent || '').replace(/\s+/g, ' ');
   }
+
+  function navigationTargetForCard(display: string): string | null {
+    const heading = (
+      Array.from(fixture.nativeElement.querySelectorAll('h3')) as HTMLElement[]
+    ).find((node) => (node.textContent || '').trim() === display);
+    if (!heading) {
+      return null;
+    }
+
+    const link =
+      heading.closest('a') ||
+      heading.parentElement?.closest('a') ||
+      heading.parentElement?.parentElement?.querySelector('a');
+    if (link) {
+      return normalizeAppPath(link.getAttribute('href') || '');
+    }
+
+    const control =
+      heading.closest('button') ||
+      heading.closest('[role="link"]') ||
+      heading.closest('[role="button"]');
+    if (control) {
+      (control as HTMLElement).click();
+      fixture.detectChanges();
+      return normalizeAppPath(router.url);
+    }
+
+    heading.click();
+    fixture.detectChanges();
+    const afterClick = normalizeAppPath(router.url);
+    return afterClick.startsWith('/pokemon/') ? afterClick : null;
+  }
 });
+
+function normalizeAppPath(raw: string): string {
+  if (!raw) {
+    return '';
+  }
+  try {
+    const url = new URL(raw, 'http://localhost');
+    return url.pathname;
+  } catch {
+    return raw.split('?')[0].split('#')[0];
+  }
+}
 
 function isProbeUrl(url: string): boolean {
   return /\/pokemon\?limit=1$/.test(url);

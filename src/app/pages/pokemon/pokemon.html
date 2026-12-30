@@ -1,4 +1,4 @@
-<div class="pokemon-page">
+<div class="pokemon-page" [class.stats-visible]="statsVisible">
   <!-- Barra de generaciones -->
   <div class="generations-bar">
     <div class="generations-container">
@@ -18,11 +18,13 @@
       </div>
 
       <!-- Versión Mobile: Dropdown -->
-      <div class="generations-dropdown mobile">
+      <div class="generations-dropdown mobile" (keydown.escape)="closeDropdown(dropdownToggle)">
         <button
+          #dropdownToggle
           class="dropdown-toggle"
           (click)="toggleDropdown()"
           [class.active]="isDropdownOpen"
+          [attr.aria-expanded]="isDropdownOpen"
         >
           <span>{{ getCurrentGenerationName() }}</span>
           <span class="dropdown-arrow" [class.rotated]="isDropdownOpen">▼</span>
@@ -33,7 +35,7 @@
             <button
               class="dropdown-item"
               [class.active]="selectedGeneration === gen.number"
-              (click)="selectGeneration(gen.number)"
+              (click)="selectGenerationFromDropdown(gen.number, dropdownToggle)"
             >
               {{ gen.name }}
             </button>
@@ -48,17 +50,22 @@
     <div class="search-bar">
       <input
         type="text"
+        #searchField
+        #searchModel="ngModel"
         [(ngModel)]="searchQuery"
         (input)="onSearchInput()"
         (keydown)="onSearchKeydown($event)"
         (blur)="closeSuggestions()"
         placeholder="Buscar Pokémon por nombre..."
         class="search-input"
+        aria-label="Buscar Pokémon"
+        aria-describedby="search-hint"
       />
       @if (searchQuery) {
         <button 
-          (click)="clearSearch()" 
+          (click)="clearSearch(searchField)" 
           class="clear-button"
+          aria-label="Limpiar búsqueda"
           type="button"
         >
           ✕
@@ -67,6 +74,7 @@
       <button 
         (click)="searchPokemon()" 
         class="search-button"
+        aria-label="Buscar"
         type="button"
       >
         🔍
@@ -87,10 +95,59 @@
         </div>
       }
     </div>
+
+    <p id="search-hint" class="search-hint" data-testid="search-hint">Busca por nombre, número (ej. 25) o tipo (ej. fuego).</p>
+
+    <div class="list-controls">
+      <div class="type-filter">
+        <label for="type-filter">Filtrar por tipo</label>
+        <select
+          #typeFilter
+          id="type-filter"
+          class="type-filter-select"
+          data-testid="type-filter"
+          (change)="applyTypeFilter(typeFilter.value)"
+        >
+          <option value="" [selected]="!selectedType">Todos los tipos</option>
+          @for (type of pokemonTypes; track type.slug) {
+            <option [value]="type.slug" [selected]="selectedType === type.slug">{{ type.label }}</option>
+          }
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="stats-toggle"
+        data-testid="stats-toggle"
+        [attr.aria-pressed]="statsVisible"
+        (click)="toggleStats()"
+      >
+        Mostrar estadísticas
+      </button>
+    </div>
+
+    @if (selectedType) {
+      <div class="filter-status">
+        @if (filteredTotal && !loading && !error && !isSearchMode) {
+          <p class="filter-summary" data-testid="filter-summary" role="status" aria-live="off">{{ filterSummary }}</p>
+        }
+        <button
+          type="button"
+          class="filter-clear"
+          data-testid="filter-clear"
+          (click)="clearTypeFilter(typeFilter)"
+        >
+          Quitar filtro
+        </button>
+      </div>
+    }
   </div>
   
   <!-- Contenido principal -->
-  <div class="pokemon-content">
+  <!-- Siempre en el DOM: los lectores de pantalla ignoran regiones insertadas ya con texto -->
+  <p class="visually-hidden" role="status" data-testid="list-announcer">{{ announcement }}</p>
+
+  <div class="pokemon-content" tabindex="-1" role="region" [attr.aria-label]="resultsLabel">
     <!-- Loading personalizado -->
     @if (loadingState$ | async; as loadingState) {
       @if (loadingState.isLoading && !loadingState.showOverlay) {
@@ -106,84 +163,31 @@
 
     @if (error) {
       <div class="error">
-        <p>{{ error }}</p>
+        <p role="alert">{{ error }}</p>
         <button (click)="retryLoad()" class="retry-button">Volver a la lista</button>
       </div>
     } @else if (!loading) {
       <!-- Modo búsqueda: Mostrar solo el pokémon buscado -->
       @if (isSearchMode && searchedPokemon) {
         <div class="search-result">
-          <button (click)="clearSearch()" class="back-button">← Volver a la lista</button>
+          <button (click)="backToList()" class="back-button">← Volver a la lista</button>
           <div class="pokemon-grid">
-            <div class="pokemon-card featured">
-              <div class="pokemon-sprite">
-                <img [src]="searchedPokemon.sprites.front_default" [alt]="searchedPokemon.name" />
-              </div>
-              <div class="pokemon-info">
-                <h3 class="pokemon-name">{{ searchedPokemon.name | titlecase }}</h3>
-                <p class="pokemon-number">#{{ searchedPokemon.id }}</p>
-                <div class="pokemon-types">
-                  @for (type of searchedPokemon.types; track type.type.name) {
-                    <span class="type-badge" [class]="'type-' + type.type.name">
-                      {{ type.type.name }}
-                    </span>
-                  }
-                </div>
-                <div class="pokemon-abilities">
-                  <p><strong>Habilidades:</strong></p>
-                  @for (ability of searchedPokemon.abilities; track ability.ability.name) {
-                    <span class="ability">{{ ability.ability.name | titlecase }}</span>
-                  }
-                </div>
-              </div>
-              <!-- Estadísticas en hover -->
-              <div class="pokemon-stats">
-                <h4>Estadísticas Base</h4>
-                @for (stat of searchedPokemon.stats; track stat.stat.name) {
-                  <div class="stat-item">
-                    <span class="stat-name">{{ getStatName(stat.stat.name) }}</span>
-                    <span class="stat-value">{{ stat.base_stat }}</span>
-                  </div>
-                }
-              </div>
-            </div>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: searchedPokemon, featured: true }" />
           </div>
         </div>
+      } @else if (selectedType && filteredTotal === 0) {
+        <div class="filter-empty" data-testid="filter-empty" role="status" aria-live="off">{{ filterEmptyMessage }}</div>
       } @else {
+        @if (missingCount) {
+          <div class="partial-notice" data-testid="partial-notice">
+            <span>{{ partialMessage }}</span>
+            <button type="button" class="partial-retry" (click)="retryLoad()">Reintentar</button>
+          </div>
+        }
         <!-- Grid de Pokemon normal -->
         <div class="pokemon-grid">
           @for (pokemon of pokemonList; track pokemon.id) {
-            <div class="pokemon-card">
-              <div class="pokemon-sprite">
-                <img [src]="pokemon.sprites.front_default" [alt]="pokemon.name" />
-              </div>
-              <div class="pokemon-info">
-                <h3 class="pokemon-name">{{ pokemon.name | titlecase }}</h3>
-                <div class="pokemon-types">
-                  @for (type of pokemon.types; track type.type.name) {
-                    <span class="type-badge" [class]="'type-' + type.type.name">
-                      {{ type.type.name }}
-                    </span>
-                  }
-                </div>
-                <div class="pokemon-abilities">
-                  <p><strong>Habilidades:</strong></p>
-                  @for (ability of pokemon.abilities; track ability.ability.name) {
-                    <span class="ability">{{ ability.ability.name | titlecase }}</span>
-                  }
-                </div>
-              </div>
-              <!-- Estadísticas en hover -->
-              <div class="pokemon-stats">
-                <h4>Estadísticas Base</h4>
-                @for (stat of pokemon.stats; track stat.stat.name) {
-                  <div class="stat-item">
-                    <span class="stat-name">{{ getStatName(stat.stat.name) }}</span>
-                    <span class="stat-value">{{ stat.base_stat }}</span>
-                  </div>
-                }
-              </div>
-            </div>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: pokemon, featured: false }" />
           }
         </div>
 
@@ -220,4 +224,41 @@
       }
     }
   </div>
+
+  <ng-template #card let-pokemon let-featured="featured">
+    <a class="pokemon-card" [class.featured]="featured" [routerLink]="['/pokemon', pokemon.id]">
+      <div class="pokemon-sprite">
+        <img [src]="pokemon.sprites.front_default" [alt]="pokemon.name" />
+      </div>
+      <div class="pokemon-info">
+        <h3 class="pokemon-name">{{ pokemon.name | titlecase }}</h3>
+        @if (featured) {
+          <p class="pokemon-number">#{{ pokemon.id }}</p>
+        }
+        <div class="pokemon-types">
+          @for (type of pokemon.types; track type.type.name) {
+            <span class="type-badge" [class]="'type-' + type.type.name">
+              {{ type.type.name }}
+            </span>
+          }
+        </div>
+        <div class="pokemon-abilities">
+          <p><strong>Habilidades:</strong></p>
+          @for (ability of pokemon.abilities; track ability.ability.name) {
+            <span class="ability">{{ ability.ability.name | titlecase }}</span>
+          }
+        </div>
+      </div>
+      <!-- Estadísticas en hover o fijas con el interruptor -->
+      <div class="pokemon-stats">
+        <h4>Estadísticas Base</h4>
+        @for (stat of pokemon.stats; track stat.stat.name) {
+          <div class="stat-item">
+            <span class="stat-name">{{ getStatName(stat.stat.name) }}</span>
+            <span class="stat-value">{{ stat.base_stat }}</span>
+          </div>
+        }
+      </div>
+    </a>
+  </ng-template>
 </div>

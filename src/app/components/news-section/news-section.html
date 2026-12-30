@@ -1,0 +1,78 @@
+<section class="news-section" data-testid="news" aria-labelledby="news-title">
+  <div class="news-container">
+    <h2 id="news-title" class="news-title">Novedades</h2>
+
+    <div class="news-grid">
+      @for (item of news; track item.id) {
+        <article
+          class="news-card"
+          data-testid="news-item"
+          [attr.data-news-id]="item.id"
+        >
+          <div class="news-card-header">
+            <img
+              class="news-artwork"
+              [src]="item.artwork"
+              alt=""
+              loading="lazy"
+              width="88"
+              height="88"
+            />
+            <h3 class="news-card-title">{{ item.title }}</h3>
+          </div>
+
+          <p class="news-body">{{ item.body }}</p>
+
+          <ul class="news-links">
+            @for (link of item.links; track link.pokemonId) {
+              <li>
+                <a
+                  class="news-link"
+                  data-testid="news-link"
+                  [routerLink]="['/pokemon', link.pokemonId]"
+                  [attr.aria-label]="'Ver ficha de ' + link.label"
+                  >{{ link.label }}</a
+                >
+              </li>
+            }
+          </ul>
+
+          <a
+            class="news-source"
+            data-testid="news-source"
+            [href]="item.sourceUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="
+              'Fuente oficial de ' + item.title + ' (se abre en otra pestaña)'
+            "
+          >
+            Fuente oficial
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M14 4h6v6M20 4l-9 9" />
+              <path
+                d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+              />
+            </svg>
+          </a>
+        </article>
+      }
+    </div>
+
+    <p class="news-checked" data-testid="news-checked">
+      Información revisada el
+      <time [attr.datetime]="checkedOn">{{ checkedOnLabel }}</time>.
+    </p>
+  </div>
+</section>

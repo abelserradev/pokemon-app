@@ -1,0 +1,93 @@
+<section
+  class="detail-block"
+  data-testid="forms-block"
+  aria-labelledby="forms-title"
+>
+  <h2 #heading id="forms-title" tabindex="-1">Formas</h2>
+
+  <p
+    class="visually-hidden"
+    aria-live="polite"
+    data-testid="forms-announcement"
+  >
+    {{ block.announcement() }}
+  </p>
+
+  @let state = block.state();
+  @if (state.status === "loading") {
+    <p class="block-status" data-testid="forms-loading" role="status">
+      Cargando formas…
+    </p>
+  } @else if (state.status === "error") {
+    <div class="block-error" data-testid="forms-error" role="alert">
+      <p>No se pudieron cargar las formas.</p>
+      <button
+        type="button"
+        class="block-retry"
+        data-testid="forms-retry"
+        (click)="block.retry(heading)"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (state.status === "empty") {
+    <p class="block-status" data-testid="forms-empty">
+      {{ block.emptyMessage }}
+    </p>
+  } @else {
+    <div data-testid="forms-content">
+      <ul class="form-options" role="list" aria-label="Formas disponibles">
+        @for (option of state.data.options; track option.id) {
+          <li>
+            <a
+              class="form-option"
+              data-testid="form-option"
+              [attr.data-kind]="option.kind"
+              [routerLink]="['/pokemon', option.id]"
+              [attr.aria-current]="option.id === pokemon.id ? 'page' : null"
+              >{{ option.label }}</a
+            >
+          </li>
+        }
+      </ul>
+
+      @if (state.data.panel; as panel) {
+        <div class="form-panel" data-testid="form-panel">
+          <div>
+            <h3>Condición de activación</h3>
+            @if (panel.conditions.length) {
+              <ul data-testid="form-conditions">
+                @for (condition of panel.conditions; track condition) {
+                  <li>{{ condition }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="block-status" data-testid="form-conditions-empty">
+                {{ panel.noConditions }}
+              </p>
+            }
+          </div>
+          <div>
+            <h3>Habilidades de esta forma</h3>
+            @if (panel.abilities.length) {
+              <ul data-testid="form-abilities">
+                @for (ability of panel.abilities; track $index) {
+                  <li>
+                    {{ ability.name | titlecase }}
+                    @if (ability.hidden) {
+                      <span class="form-badge">Oculta</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="block-status" data-testid="form-abilities-empty">
+                PokeAPI no registra habilidades para esta forma.
+              </p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

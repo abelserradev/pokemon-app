@@ -57,13 +57,11 @@
   border: 2px solid #4FB6BE;
   border-radius: 25px;
   font-size: 1rem;
-  outline: none;
-  transition: all 0.3s ease;
+  transition: border-color 0.3s ease;
   background: white;
 
   &:focus {
     border-color: #014471;
-    box-shadow: 0 0 0 3px rgba(79, 182, 190, 0.2);
   }
 
   &::placeholder {
@@ -225,13 +223,11 @@
   border-radius: 8px;
   font-size: 1rem;
   text-align: center;
-  outline: none;
   transition: border-color 0.3s ease;
   font-variant-numeric: tabular-nums;
 
   &:focus {
     border-color: #014471;
-    box-shadow: 0 0 0 3px rgba(79, 182, 190, 0.2);
   }
 }
 
@@ -337,13 +333,11 @@
   background: #ffffff;
   color: #473822;
   font-size: 0.9rem;
-  outline: none;
-  transition: all 0.3s ease;
+  transition: border-color 0.3s ease;
   cursor: pointer;
 
   &:focus {
     border-color: #f5d05f;
-    box-shadow: 0 0 10px rgba(91, 133, 206, 0.2);
   }
 }
 

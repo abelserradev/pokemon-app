@@ -10,6 +10,7 @@ export interface Pokemon {
     other: {
       'official-artwork': {
         front_default: string;
+        front_shiny?: string | null;
       };
     };
   };
@@ -41,6 +42,14 @@ export interface Pokemon {
       };
     }>;
   }>;
+  species?: NamedResource;
+  forms?: NamedResource[];
+  is_default?: boolean;
+}
+
+export interface NamedResource {
+  name: string;
+  url: string;
 }
 
 export interface PokemonListResponse {

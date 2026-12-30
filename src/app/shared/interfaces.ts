@@ -42,23 +42,25 @@ export interface TrainingValidation {
 }
 
 // Interfaces actualizadas para equipos Pokémon según el backend
+// El backend devuelve null en los campos opcionales vacíos.
 export interface PokemonTeamMemberCreate {
   pokemon_id: number;
   pokemon_name: string;
-  pokemon_sprite?: string;
-  pokemon_types?: string[];
-  nickname?: string;
+  pokemon_sprite?: string | null;
+  pokemon_artwork?: string | null;
+  pokemon_types?: string[] | null;
+  nickname?: string | null;
   level?: number;
-  selected_ability?: string;
+  selected_ability?: string | null;
   position: number;  // 1-6
-  move_1?: string;
-  move_2?: string;
-  move_3?: string;
-  move_4?: string;
-  held_item?: string;
-  nature?: string;
-  evs?: { [key: string]: number };
-  ivs?: { [key: string]: number };
+  move_1?: string | null;
+  move_2?: string | null;
+  move_3?: string | null;
+  move_4?: string | null;
+  held_item?: string | null;
+  nature?: string | null;
+  evs?: { [key: string]: number } | null;
+  ivs?: { [key: string]: number } | null;
 }
 
 export interface PokemonTeamMemberResponse {
@@ -66,26 +68,26 @@ export interface PokemonTeamMemberResponse {
   team_id: number;
   pokemon_id: number;
   pokemon_name: string;
-  pokemon_sprite?: string;
-  pokemon_types?: string[];
-  /** Optional companion-backend fields — tolerate absence. */
+  pokemon_sprite?: string | null;
+  pokemon_types?: string[] | null;
   pokemon_artwork?: string | null;
+  /** Optional companion-backend fields — tolerate absence. */
   card_presentation?: {
     artwork_url?: string | null;
     foil_style?: string | null;
   } | null;
-  nickname?: string;
+  nickname?: string | null;
   level: number;
-  selected_ability?: string;
+  selected_ability?: string | null;
   position: number;
-  move_1?: string;
-  move_2?: string;
-  move_3?: string;
-  move_4?: string;
-  held_item?: string;
-  nature?: string;
-  evs?: { [key: string]: number };
-  ivs?: { [key: string]: number };
+  move_1?: string | null;
+  move_2?: string | null;
+  move_3?: string | null;
+  move_4?: string | null;
+  held_item?: string | null;
+  nature?: string | null;
+  evs?: { [key: string]: number } | null;
+  ivs?: { [key: string]: number } | null;
   added_at: string;
 }
 

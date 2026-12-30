@@ -162,6 +162,7 @@
   cursor: pointer;
   z-index: 1001;
   position: absolute;
+  border-radius: 8px;
   right: 1rem;
   top: 50%;
   transform: translateY(-50%);
@@ -203,10 +204,14 @@
   box-shadow: -5px 0 15px rgba(0, 0, 0, 0.3);
   z-index: 999;
   overflow-y: auto;
-  transition: right 0.3s ease;
+  visibility: hidden;
+  // Se oculta al terminar el deslizamiento para que sus enlaces no reciban foco
+  transition: right 0.3s ease, visibility 0s linear 0.3s;
 
   &.open {
     right: 0;
+    visibility: visible;
+    transition: right 0.3s ease, visibility 0s;
   }
 }
 
@@ -222,7 +227,7 @@
   padding: 1rem 0;
   border-bottom: 1px solid rgba(245, 208, 95, 0.1);
   font-weight: 500;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease;
 
   &:hover {
     color: #f5d05f !important;
@@ -406,5 +411,15 @@
       width: 22px;
       height: 2.5px;
     }
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu,
+  .mobile-menu.open,
+  .menu-overlay,
+  .hamburger-btn .hamburger-line {
+    transition: none;
   }
 }

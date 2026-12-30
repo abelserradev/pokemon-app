@@ -8,12 +8,24 @@ import { throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { loginQueryFor } from '../guards/auth-return';
 
+// El JWT solo viaja a nuestra API. Exigir `/` o `?` tras la base evita
+// que un prefijo parecido (`/api-v2`, `api.example.com.evil`) lo reciba.
+function isOwnApiRequest(url: string): boolean {
+  const apiUrl = environment.apiUrl.replace(/\/+$/, '');
+  if (!apiUrl || !url.startsWith(apiUrl)) {
+    return false;
+  }
+  const next = url.charAt(apiUrl.length);
+  return next === '' || next === '/' || next === '?';
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
   const router = inject(Router);
 
-  // Solo agregar token si estamos en el navegador
-  if (isPlatformBrowser(platformId)) {
+  // Solo agregar token si estamos en el navegador. Las peticiones externas
+  // (PokeAPI) tampoco cierran la sesión ante un 401.
+  if (isPlatformBrowser(platformId) && isOwnApiRequest(req.url)) {
     const token = localStorage.getItem('token');
 
     if (token) {
