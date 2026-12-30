@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, EMPTY, Observable, defer } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { Auth } from './auth';
 
 export interface SmartFavorite {
   pokemon_id: number;
@@ -32,28 +33,18 @@ export interface SearchHistoryItem {
   providedIn: 'root'
 })
 export class FavoritesService {
+  private readonly auth = inject(Auth);
   private apiUrl = `${environment.apiUrl}/pokemon`;
   private favoritesSubject = new BehaviorSubject<SmartFavorite[]>([]);
   public favorites$ = this.favoritesSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
-  private getHeaders(): HttpHeaders {
-    const token = localStorage.getItem('access_token');
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    });
-  }
-
   /**
    * Cargar favoritos inteligentes (nuevo sistema)
    */
   loadSmartFavorites(limit: number = 5): Observable<SmartFavorite[]> {
-    return this.http.get<SmartFavorite[]>(
-      `${this.apiUrl}/favorites/smart?limit=${limit}`,
-      { headers: this.getHeaders() }
-    ).pipe(
+    return this.http.get<SmartFavorite[]>(`${this.apiUrl}/favorites/smart?limit=${limit}`).pipe(
       tap(favorites => {
         // Transformar para compatibilidad con templates existentes
         const transformedFavorites = favorites.map(f => ({
@@ -79,29 +70,21 @@ export class FavoritesService {
     pokemon_sprite?: string;
     pokemon_types?: string[];
   }): Observable<SearchHistoryItem> {
-    return this.http.post<SearchHistoryItem>(
-      `${this.apiUrl}/search/track`,
-      data,
-      { headers: this.getHeaders() }
-    ).pipe(
+    const request = this.http.post<SearchHistoryItem>(`${this.apiUrl}/search/track`, data).pipe(
       tap(() => {
         // Recargar favoritos después de registrar búsqueda
         this.loadSmartFavorites(5).subscribe();
-      }),
-      catchError(error => {
-        throw error;
       })
     );
+    // /pokemon es pública y sin sesión la API respondería 401.
+    return defer(() => (this.auth.isAuthenticated() ? request : EMPTY));
   }
 
   /**
    * Obtener historial de búsquedas
    */
   getSearchHistory(limit: number = 10): Observable<SearchHistoryItem[]> {
-    return this.http.get<SearchHistoryItem[]>(
-      `${this.apiUrl}/search/history?limit=${limit}`,
-      { headers: this.getHeaders() }
-    );
+    return this.http.get<SearchHistoryItem[]>(`${this.apiUrl}/search/history?limit=${limit}`);
   }
 
   /**
