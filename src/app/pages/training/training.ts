@@ -12,6 +12,7 @@ import { TrainingSession, TrainingValidation, TrainingForm } from '../../shared/
 import { TeamService } from '../../services/team.service';
 import { PokemonTeamsService } from '../../services/pokemon-team-service';
 import { MAX_EV_PER_STAT, mapStats, toApiStats } from '../../shared/pokemon-stats';
+import { spriteOrDefault } from '../../shared/pokemon-sprite';
 
 
 @Component({
@@ -22,6 +23,10 @@ import { MAX_EV_PER_STAT, mapStats, toApiStats } from '../../shared/pokemon-stat
   styleUrl: './training.scss'
 })
 export class Training implements OnInit, OnDestroy {
+  spriteFor(pokemonId: number, sprite: string | null | undefined): string {
+    return spriteOrDefault(pokemonId, sprite);
+  }
+
   teamPokemon: any[] = [];
   trainingSessions: TrainingSession[] = [];
   currentPokemonIndex = 0;

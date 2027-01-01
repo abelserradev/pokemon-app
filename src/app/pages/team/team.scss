@@ -50,8 +50,15 @@
   gap: 0.5rem;
 }
 
-.search-input {
+.search-field {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+
+.search-input {
+  width: 100%;
+  box-sizing: border-box;
   // Permite que el campo se encoja para dejar sitio a ambos botones en móvil
   min-width: 0;
   padding: 0.75rem 1rem;
@@ -145,7 +152,7 @@
   position: absolute;
   top: 100%;
   left: 0;
-  right: 60px;
+  right: 0;
   margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
@@ -295,7 +302,9 @@
 
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  // auto-fit collapses empty tracks so one card stays centered in the panel.
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  justify-items: center;
   gap: 2rem;
 }
 
@@ -479,10 +488,6 @@
     max-width: 100%;
   }
 
-  .suggestions-dropdown {
-    right: 50px;
-  }
-
   .searched-pokemon {
     // Solo en móvil: en escritorio el panel conserva su ancho total de 472px
     box-sizing: border-box;
@@ -511,7 +516,6 @@
   }
 
   .suggestions-dropdown {
-    right: 45px;
     border-radius: 8px;
   }
 }

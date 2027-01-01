@@ -23,6 +23,11 @@ interface PointerNorm {
   y: number;
 }
 
+// Centered rest camera so the 3D card sits in the middle of its stage.
+export const HOLO_REST_CAMERA = { x: 0, y: 0, z: 2.85 };
+// Small tilt keeps the foil readable without sliding the face off the frame.
+export const HOLO_REST_TILT = { x: 0.1, y: -0.16 };
+
 /**
  * Three.js TCG-style holographic card: front foil plane + physical thickness group.
  * Lazy-loads `three` so only /equipo pays the bundle cost.
@@ -57,7 +62,7 @@ export class HoloCardScene {
   private boundPointerLeave = (): void => this.onPointerLeave();
 
   // Aggressive rest pose — parallelogram silhouette is visible without hovering
-  private readonly restTilt = { x: 0.28, y: -0.42 };
+  private readonly restTilt = { ...HOLO_REST_TILT };
 
   constructor(opts: HoloCardSceneOptions) {
     this.canvas = opts.canvas;
@@ -96,7 +101,11 @@ export class HoloCardScene {
 
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 20);
-      this.camera.position.set(0.42, 0.22, 2.55);
+      this.camera.position.set(
+        HOLO_REST_CAMERA.x,
+        HOLO_REST_CAMERA.y,
+        HOLO_REST_CAMERA.z,
+      );
 
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin('anonymous');
