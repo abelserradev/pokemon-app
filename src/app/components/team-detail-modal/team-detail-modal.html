@@ -38,7 +38,7 @@
               [disabled]="tabsLocked"
               type="button"
             >
-              <img [src]="pokemon.pokemon_sprite || '/favicon.ico'" [alt]="pokemon.pokemon_name" />
+              <img [src]="spriteFor(pokemon.pokemon_id, pokemon.pokemon_sprite)" [alt]="pokemon.pokemon_name" />
               <span>{{ pokemon.nickname || (pokemon.pokemon_name | titlecase) }}</span>
             </button>
           }
@@ -50,7 +50,7 @@
             <!-- Información básica -->
             <div class="pokemon-info">
               <div class="pokemon-sprite-large">
-                <img [src]="selectedPokemon.pokemon_sprite || '/favicon.ico'" [alt]="selectedPokemon.pokemon_name" />
+                <img [src]="spriteFor(selectedPokemon.pokemon_id, selectedPokemon.pokemon_sprite)" [alt]="selectedPokemon.pokemon_name" />
               </div>
               <div class="pokemon-data">
                 <!-- Editable Nickname -->

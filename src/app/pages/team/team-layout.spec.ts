@@ -101,6 +101,37 @@ describe('Team B5 layout', () => {
     });
   }
 
+  it('V1: one team card stays centered in the team panel', async () => {
+    await show('pikachu', [activeMember(11, { pokemon_id: CHARIZARD })]);
+    eachWidth((copy, context) => {
+      const panel = box(copy, '.team-section');
+      const stage = box(copy, `.team-pokemon-item ${STAGE}`);
+      const left = stage.left - panel.left;
+      const right = panel.right - stage.right;
+      expect(Math.abs(left - right))
+        .withContext(context)
+        .toBeLessThanOrEqual(TOLERANCE);
+    });
+  });
+
+  it('V4: search suggestions stay within the search field', async () => {
+    await show('pikachu', []);
+    view.page.searchTerm = 'tyranitar';
+    view.page.searchSuggestions = [{ id: 248, name: 'tyranitar' }];
+    view.page.showSuggestions = true;
+    await view.settle();
+    eachWidth((copy, context) => {
+      const input = box(copy, '.search-input');
+      const dropdown = box(copy, '.suggestions-dropdown');
+      expect(dropdown.left)
+        .withContext(context)
+        .toBeGreaterThanOrEqual(input.left - TOLERANCE);
+      expect(dropdown.right)
+        .withContext(context)
+        .toBeLessThanOrEqual(input.right + TOLERANCE);
+    });
+  });
+
   it('B5.3: a long name also fits in the panel', async () => {
     await show('crabominable', []);
     expect(view.root.textContent).toContain('Crabominable');

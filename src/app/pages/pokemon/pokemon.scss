@@ -217,8 +217,15 @@ body {
   max-width: 600px;
   margin: 0 auto;
 
-  .search-input {
+  .search-field {
+    position: relative;
     flex: 1;
+    min-width: 0;
+  }
+
+  .search-input {
+    width: 100%;
+    box-sizing: border-box;
     min-width: 0;
     padding: 0.75rem 1rem;
     border: 2px solid #4FB6BE;
@@ -273,7 +280,7 @@ body {
   position: absolute;
   top: 100%;
   left: 0;
-  right: 60px;
+  right: 0;
   margin-top: 0.5rem;
   background: white;
   border: 2px solid #4FB6BE;
@@ -886,9 +893,6 @@ body {
     }
   }
 
-  .suggestions-dropdown {
-    right: 50px;
-  }
 
   .search-result {
     .pokemon-card.featured {
@@ -961,7 +965,6 @@ body {
   }
 
   .suggestions-dropdown {
-    right: 45px;
     margin-top: 0.3rem;
     border-radius: 8px;
 
