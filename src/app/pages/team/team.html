@@ -37,6 +37,7 @@
 
     <div class="search-section">
       <div class="search-container">
+        <div class="search-field">
         <input
           type="text"
           [(ngModel)]="searchTerm"
@@ -51,6 +52,28 @@
           aria-controls="pokemon-suggestions"
           [attr.aria-activedescendant]="activeSuggestionIndex >= 0 ? 'suggestion-' + activeSuggestionIndex : null"
         />
+        @if (showSuggestions && searchSuggestions.length > 0) {
+          <ul
+            id="pokemon-suggestions"
+            class="suggestions-dropdown"
+            role="listbox"
+          >
+            @for (suggestion of searchSuggestions; track suggestion.id; let i = $index) {
+              <li
+                [id]="'suggestion-' + i"
+                role="option"
+                class="suggestion-item"
+                [class.suggestion-item--active]="i === activeSuggestionIndex"
+                [attr.aria-selected]="i === activeSuggestionIndex"
+                (mousedown)="selectSuggestion(suggestion)"
+              >
+                <span class="suggestion-id">#{{ suggestion.id }}</span>
+                <span class="suggestion-name">{{ suggestion.name | titlecase }}</span>
+              </li>
+            }
+          </ul>
+        }
+        </div>
         @if (searchTerm) {
           <button
             (click)="clearSearch()"
@@ -74,27 +97,6 @@
             🔍
           }
         </button>
-        @if (showSuggestions && searchSuggestions.length > 0) {
-          <ul
-            id="pokemon-suggestions"
-            class="suggestions-dropdown"
-            role="listbox"
-          >
-            @for (suggestion of searchSuggestions; track suggestion.id; let i = $index) {
-              <li
-                [id]="'suggestion-' + i"
-                role="option"
-                class="suggestion-item"
-                [class.suggestion-item--active]="i === activeSuggestionIndex"
-                [attr.aria-selected]="i === activeSuggestionIndex"
-                (mousedown)="selectSuggestion(suggestion)"
-              >
-                <span class="suggestion-id">#{{ suggestion.id }}</span>
-                <span class="suggestion-name">{{ suggestion.name | titlecase }}</span>
-              </li>
-            }
-          </ul>
-        }
       </div>
     </div>
 

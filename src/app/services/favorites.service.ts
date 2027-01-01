@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, EMPTY, Observable, defer } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { spriteOrDefault } from '../shared/pokemon-sprite';
 import { Auth } from './auth';
 
 export interface SmartFavorite {
@@ -49,7 +50,7 @@ export class FavoritesService {
         // Transformar para compatibilidad con templates existentes
         const transformedFavorites = favorites.map(f => ({
           ...f,
-          sprite: f.pokemon_sprite,
+          sprite: spriteOrDefault(f.pokemon_id, f.pokemon_sprite),
           name: f.pokemon_name
         }));
         this.favoritesSubject.next(transformedFavorites);

@@ -9,6 +9,7 @@ import { ModalService } from '../../services/modal.service';
 import { LoadingComponent } from '../../components/loading/loading';
 import { TeamDetailModalComponent } from '../../components/team-detail-modal/team-detail-modal';
 import { PokemonTeam } from '../../shared/interfaces';
+import { spriteOrDefault } from '../../shared/pokemon-sprite';
 
 @Component({
   selector: 'app-pokemon-teams',
@@ -34,6 +35,10 @@ export class PokemonTeams implements OnInit, OnDestroy {
     private modalService: ModalService,
     private router: Router
   ) {}
+
+  spriteFor(pokemonId: number, sprite: string | null | undefined): string {
+    return spriteOrDefault(pokemonId, sprite);
+  }
 
   ngOnInit(): void {
     this.loadingState$ = this.loadingService.loading$;

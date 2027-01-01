@@ -69,7 +69,7 @@
                 <div class="pokemon-grid">
                   @for (pokemon of team.team_members; track pokemon.id) {
                     <div class="pokemon-item">
-                      <img [src]="pokemon.pokemon_sprite || '/favicon.ico'" [alt]="pokemon.pokemon_name" />
+                      <img [src]="spriteFor(pokemon.pokemon_id, pokemon.pokemon_sprite)" [alt]="pokemon.pokemon_name" />
                       <h5>{{ pokemon.nickname || (pokemon.pokemon_name | titlecase) }}</h5>
                       <div class="pokemon-types">
                         @for (type of pokemon.pokemon_types || []; track type) {

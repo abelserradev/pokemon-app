@@ -48,6 +48,7 @@
    <!-- Barra de búsqueda -->
    <div class="search-bar-container">
     <div class="search-bar">
+      <div class="search-field">
       <input
         type="text"
         #searchField
@@ -61,6 +62,20 @@
         aria-label="Buscar Pokémon"
         aria-describedby="search-hint"
       />
+      @if (showSuggestions && searchSuggestions.length > 0) {
+        <div class="suggestions-dropdown">
+          @for (suggestion of searchSuggestions; track suggestion.id) {
+            <div 
+              class="suggestion-item"
+              (mousedown)="selectSuggestion(suggestion)"
+            >
+              <span class="suggestion-id">#{{ suggestion.id }}</span>
+              <span class="suggestion-name">{{ suggestion.name | titlecase }}</span>
+            </div>
+          }
+        </div>
+      }
+      </div>
       @if (searchQuery) {
         <button 
           (click)="clearSearch(searchField)" 
@@ -79,21 +94,6 @@
       >
         🔍
       </button>
-
-      <!-- Sugerencias de búsqueda -->
-      @if (showSuggestions && searchSuggestions.length > 0) {
-        <div class="suggestions-dropdown">
-          @for (suggestion of searchSuggestions; track suggestion.id) {
-            <div 
-              class="suggestion-item"
-              (mousedown)="selectSuggestion(suggestion)"
-            >
-              <span class="suggestion-id">#{{ suggestion.id }}</span>
-              <span class="suggestion-name">{{ suggestion.name | titlecase }}</span>
-            </div>
-          }
-        </div>
-      }
     </div>
 
     <p id="search-hint" class="search-hint" data-testid="search-hint">Busca por nombre, número (ej. 25) o tipo (ej. fuego).</p>
