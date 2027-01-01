@@ -2,7 +2,8 @@ import { Injectable, NgZone, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { BehaviorSubject, MonoTypeOperatorFunction, Observable, Subscription, TimeoutError, defer, of, throwError } from 'rxjs';
 import { tap, catchError, map, switchMap } from 'rxjs/operators';
-import { PokemonTeam, PokemonTeamCreate, PokemonTeamUpdate, PokemonTeamMemberCreate } from '../shared/interfaces';
+import { PokemonTeam, PokemonTeamCreate, PokemonTeamUpdate, PokemonTeamMemberCreate, PokemonTeamMemberResponse } from '../shared/interfaces';
+import { MoveFields, pickMoves } from '../shared/move-slots';
 import { TeamPokemonItem } from '../shared/team-pokemon.types';
 import { LoadoutPatch, LoadoutUnconfirmedError, TeamChangedError, TeamMemberPayload, TeamMemberTarget, buildLoadoutUpdate, hasLoadout, sanitizeLoadoutPatch } from '../shared/team-member-payload';
 
@@ -458,46 +459,19 @@ export class PokemonTeamsService {
     ));
   }
 
-  updateTeamMemberMoves(
-    teamId: number, 
-    memberId: number, 
-    moves: {
-      move_1?: string;
-      move_2?: string;
-      move_3?: string;
-      move_4?: string;
-    }
-  ): Observable<any> {
-    return this.enqueueWrite(teamId, () => this.http.patch(
+  updateTeamMemberMoves(teamId: number, memberId: number, moves: MoveFields): Observable<PokemonTeamMemberResponse> {
+    return this.enqueueWrite(teamId, () => this.http.patch<PokemonTeamMemberResponse>(
       `${this.apiUrl}/teams/${teamId}/members/${memberId}/moves`,
       moves
     ).pipe(
-      tap(() => {
-        // Actualizar localmente
+      tap(response => {
         const teams = this.teamsSubject.value;
-        const teamIndex = teams.findIndex(t => t.id === teamId);
-        if (teamIndex !== -1) {
-          const memberIndex = teams[teamIndex].team_members.findIndex(m => m.id === memberId);
-          if (memberIndex !== -1) {
-            // Actualizar cada movimiento si está presente
-            if (moves.move_1 !== undefined) {
-              teams[teamIndex].team_members[memberIndex].move_1 = moves.move_1 || undefined;
-            }
-            if (moves.move_2 !== undefined) {
-              teams[teamIndex].team_members[memberIndex].move_2 = moves.move_2 || undefined;
-            }
-            if (moves.move_3 !== undefined) {
-              teams[teamIndex].team_members[memberIndex].move_3 = moves.move_3 || undefined;
-            }
-            if (moves.move_4 !== undefined) {
-              teams[teamIndex].team_members[memberIndex].move_4 = moves.move_4 || undefined;
-            }
-            this.teamsSubject.next([...teams]);
-          }
+        const member = teams.find(t => t.id === teamId)?.team_members.find(m => m.id === memberId);
+        if (member) {
+          // Se muta porque el modal y /equipos comparten esta referencia.
+          Object.assign(member, pickMoves(response));
+          this.teamsSubject.next([...teams]);
         }
-      }),
-      catchError(error => {
-        throw error;
       })
     ));
   }

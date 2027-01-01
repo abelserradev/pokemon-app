@@ -212,7 +212,7 @@
               @if (!editingMoves) {
                 <div class="moves-display">
                   <div class="moves-slots">
-                    @for (move of [0, 1, 2, 3]; track $index) {
+                    @for (move of moveSlots; track $index) {
                       <div class="move-slot" [class.empty]="getMoveNameForSlot($index) === 'Vacío'">
                         <span class="slot-number">{{ $index + 1}}</span>
                         <span class="slot-move">{{ getMoveNameForSlot($index) | titlecase }}</span>
@@ -237,7 +237,7 @@
                     <p class="loading-moves-edit">Cargando movimientos disponibles...</p>
                   } @else {
                     <div class="moves-inputs">
-                      @for (moveSlot of [0, 1, 2, 3]; track $index) {
+                      @for (moveSlot of moveSlots; track $index) {
                         <div class="move-input-group">
                           <label>
                             Movimiento {{ $index + 1 }}

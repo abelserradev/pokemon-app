@@ -4,6 +4,7 @@ import {
   PokemonTeamMemberCreate,
   PokemonTeamMemberResponse,
 } from './interfaces';
+import { pickMoves } from './move-slots';
 import { NATURE_MAX_LENGTH } from './natures';
 
 export const MAX_TEAM_MEMBERS = 6;
@@ -53,10 +54,7 @@ export function toMemberPayload(
     level: member.level,
     selected_ability: member.selected_ability ?? null,
     position: member.position,
-    move_1: member.move_1 ?? null,
-    move_2: member.move_2 ?? null,
-    move_3: member.move_3 ?? null,
-    move_4: member.move_4 ?? null,
+    ...pickMoves(member),
     held_item: member.held_item ?? null,
     nature: member.nature ?? null,
     // EVs and IVs travel with the backend keys (special-attack), untouched.

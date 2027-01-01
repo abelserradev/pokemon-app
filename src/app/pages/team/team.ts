@@ -253,20 +253,12 @@ export class Team implements OnInit {
   }
 
   removeFromTeam(teamPokemonId: number): void {
-    const pokemonToRemove = this.teamPokemon.find((p) => p.id === teamPokemonId);
-
     this.teamService
       .removeFromTeam(teamPokemonId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.error = null;
-          if (pokemonToRemove) {
-            this.trainingService
-              .resetTrainingForPokemon(pokemonToRemove.pokemon_id)
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({ error: () => {} });
-          }
           this.favoritesService.loadSmartFavorites(5).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
         },
         error: (error: { error?: { detail?: string } }) => {
@@ -279,6 +271,8 @@ export class Team implements OnInit {
     if (teamPokemonId == null || !abilityName) {
       return;
     }
+    // Removing the alert first makes screen readers announce a repeated failure.
+    this.error = null;
     this.teamService
       .updateAbility(teamPokemonId, abilityName)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -286,8 +280,8 @@ export class Team implements OnInit {
         next: () => {
           this.error = null;
         },
-        error: (error: Error) => {
-          this.error = error.message || 'Error al actualizar la habilidad';
+        error: () => {
+          this.error = 'No se pudo guardar la habilidad. Inténtalo de nuevo.';
         }
       });
   }
