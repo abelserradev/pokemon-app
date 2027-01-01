@@ -144,7 +144,7 @@ export class PokemonDetail implements OnInit {
         if (!view) {
           return;
         }
-        // scroll-padding-top is the strip covered by the fixed header.
+        // scroll-padding-top is the strip covered by the sticky header.
         const covered = parseFloat(view.getComputedStyle(doc.documentElement).scrollPaddingTop) || 0;
         // On short screens the stacked artwork pushes the heading below the fold.
         if (box.top < covered || box.bottom > view.innerHeight) {

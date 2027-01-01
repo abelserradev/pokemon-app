@@ -1,9 +1,8 @@
 .team-page {
   padding: 2rem;
-  padding-top: 3rem;
+  padding-top: 4rem;
   background: #f8f9fa;
   min-height: calc(100vh - 80px);
-  margin-top: 6rem;
 }
 
 .local-loading {
@@ -457,8 +456,7 @@
 @media (max-width: 768px) {
   .team-page {
     padding: 1rem;
-    padding-top: 2rem;
-    margin-top: 4rem;
+    padding-top: 1.5rem;
   }
 
   .team-management-buttons {
