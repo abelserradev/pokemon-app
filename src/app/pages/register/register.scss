@@ -6,7 +6,7 @@
   text-align: center;
   background: #2a2b38;
   border-radius: 8px;
-  margin: 10rem auto;
+  margin: 5rem auto 10rem;
 }
 
 .field {
@@ -139,21 +139,21 @@
   .card {
     width: calc(100% - 2rem); // Ancho completo menos márgenes
     max-width: 400px;
-    margin: 8rem 1rem; // Márgenes laterales más pequeños en móviles
+    margin: 3rem 1rem 8rem; // Márgenes laterales más pequeños en móviles
     padding: 1.5rem;
   }
 }
 
 @media (max-width: 480px) {
   .card {
-    margin: 10rem -.1rem; // Márgenes aún más pequeños
+    margin: 5rem -.1rem 10rem; // Márgenes aún más pequeños
     padding: 1rem;
   }
 }
 
 @media (max-width: 370px) {
   .card {
-    margin: 10rem -.1rem; // Márgenes aún más pequeños
+    margin: 5rem -.1rem 10rem; // Márgenes aún más pequeños
     padding: 1rem;
   }
 }

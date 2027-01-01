@@ -551,7 +551,7 @@ export class PokemonComponent implements OnInit, OnDestroy {
       const movedAway = active !== focusedBefore && !content.contains(active) && !this.focusIsLost();
       if (movedAway) return;
       content.focus({ preventScroll: true });
-      // html's scroll-padding-top keeps the results clear of the fixed header.
+      // html's scroll-padding-top keeps the results clear of the sticky header.
       content.scrollIntoView({ block: 'start' });
     }, { injector: this.injector });
   }

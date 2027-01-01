@@ -14,7 +14,7 @@ body {
    FOCO DE TECLADO
    =================================== */
 
-// Evita que el header fijo tape el control enfocado al navegar con Tab
+// Evita que el header sticky tape el control enfocado al navegar con Tab
 html {
   scroll-padding-top: 6rem;
 }
