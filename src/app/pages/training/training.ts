@@ -11,6 +11,7 @@ import { LoadingComponent } from '../../components/loading/loading';
 import { TrainingSession, TrainingValidation, TrainingForm } from '../../shared/interfaces';
 import { TeamService } from '../../services/team.service';
 import { PokemonTeamsService } from '../../services/pokemon-team-service';
+import { MAX_EV_PER_STAT, mapStats, toApiStats } from '../../shared/pokemon-stats';
 
 
 @Component({
@@ -41,14 +42,9 @@ export class Training implements OnInit, OnDestroy {
     private router: Router,
     private fb: FormBuilder
   ) {
-    this.trainingForm = this.fb.group({
-      hp: [null, [Validators.min(0), Validators.max(252)]],
-      attack: [null, [Validators.min(0), Validators.max(252)]], 
-      defense: [null, [Validators.min(0), Validators.max(252)]], 
-      specialAttack: [null, [Validators.min(0), Validators.max(252)]], 
-      specialDefense: [null, [Validators.min(0), Validators.max(252)]], 
-      speed: [null, [Validators.min(0), Validators.max(252)]] 
-    });
+    this.trainingForm = this.fb.group(
+      mapStats(() => this.fb.control<number | null>(null, [Validators.min(0), Validators.max(MAX_EV_PER_STAT)]))
+    );
   }
 
   ngOnInit(): void {
@@ -200,24 +196,14 @@ export class Training implements OnInit, OnDestroy {
     if (index >= 0 && index < this.trainingSessions.length) {
       this.currentPokemonIndex = index;
       this.currentSession = this.trainingSessions[index];
-      this.updateFormWithCurrentEVs();
+      this.resetFormForSession();
     }
   }
 
-  private updateFormWithCurrentEVs(): void {
-    if (this.currentSession) {
-      this.trainingForm.patchValue({
-        hp: null, 
-        defense: null, 
-        specialAttack: null, 
-        specialDefense: null, 
-        speed: null 
-      }, { emitEvent: false });
-
-      setTimeout(() => {
-        this.validateForm();
-      }, 100);
-    }
+  private resetFormForSession(): void {
+    this.trainingForm.reset(mapStats(() => null), { emitEvent: false });
+    // Síncrono: una validación vieja permitiría aplicar EVs al nuevo Pokémon.
+    this.validateForm();
   }
 
   previousPokemon(): void {
@@ -297,14 +283,7 @@ export class Training implements OnInit, OnDestroy {
     // Preparar datos actualizados de los Pokémon con sus EVs
     const updatedMembers = this.trainingSessions.map(session => ({
       pokemon_id: session.pokemonId,
-      evs: {
-        hp: session.currentEVs.hp,
-        attack: session.currentEVs.attack,
-        defense: session.currentEVs.defense,
-        'special-attack': session.currentEVs.specialAttack,
-        'special-defense': session.currentEVs.specialDefense,
-        speed: session.currentEVs.speed
-      }
+      evs: toApiStats(session.currentEVs)
     }));
 
     // Actualizar el equipo guardado en el backend

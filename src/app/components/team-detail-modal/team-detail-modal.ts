@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { PokemonTeam, PokemonTeamMemberResponse } from '../../shared/interfaces';
 import { PokemonService } from '../../services/pokemon.service';
@@ -11,6 +12,7 @@ import { Observable, Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { MemberLoadoutComponent } from '../member-loadout/member-loadout';
 import { LoadoutUnconfirmedError, TeamChangedError, isSameSlot } from '../../shared/team-member-payload';
+import { MOVE_SLOTS, pickMoves, toMoveDraft, toMovePatch } from '../../shared/move-slots';
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
@@ -62,8 +64,9 @@ export class TeamDetailModalComponent implements OnInit, OnChanges, OnDestroy {
   editingLevel = false;
   tempLevel = 50;
 
+  readonly moveSlots = MOVE_SLOTS;
   editingMoves = false;
-  tempMoves: string[] = ['', '', '', ''];
+  tempMoves: string[] = toMoveDraft();
 
   // Guardar naturaleza u objeto recrea los ids de todos los miembros,
   // así que no puede coincidir con otra edición.
@@ -461,12 +464,7 @@ export class TeamDetailModalComponent implements OnInit, OnChanges, OnDestroy {
   startEditingMoves(): void {
     if (!this.selectedPokemon || this.editsBlocked) return;
     this.editingMoves = true;
-    this.tempMoves = [
-      this.selectedPokemon.move_1 || '',
-      this.selectedPokemon.move_2 || '',
-      this.selectedPokemon.move_3 || '',
-      this.selectedPokemon.move_4 || ''
-    ];
+    this.tempMoves = toMoveDraft(this.selectedPokemon);
   }
 
   saveMoves(): void {
@@ -477,72 +475,48 @@ export class TeamDetailModalComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     // Validar que al menos haya un movimiento
-    const validMoves = this.tempMoves.filter(move => move.trim() !== '');
-    if (validMoves.length === 0) {
+    const movesData = toMovePatch(this.tempMoves);
+    if (MOVE_SLOTS.every(slot => movesData[slot] === null)) {
       this.modalService.showError('Debes ingresar al menos un movimiento');
       return;
     }
 
-    // Construir el objeto de movimientos en el formato correcto
-    const movesData = {
-      move_1: this.tempMoves[0]?.trim() || undefined,
-      move_2: this.tempMoves[1]?.trim() || undefined,
-      move_3: this.tempMoves[2]?.trim() || undefined,
-      move_4: this.tempMoves[3]?.trim() || undefined
-    };
-
     // Actualizar los movimientos en el backend
     const member = this.selectedPokemon;
-    const savedMoves = [...this.tempMoves];
     this.trackPatch('moves', this.teamsService.updateTeamMemberMoves(
       this.team.id,
       this.selectedPokemon.id,
       movesData
     )).subscribe({
-      next: () => {
-        // Actualizar localmente solo después de éxito
-        member.move_1 = savedMoves[0] || undefined;
-        member.move_2 = savedMoves[1] || undefined;
-        member.move_3 = savedMoves[2] || undefined;
-        member.move_4 = savedMoves[3] || undefined;
+      next: response => {
+        // El equipo mostrado puede no ser el de la caché del servicio.
+        Object.assign(member, pickMoves(response));
         this.editingMoves = false;
         this.modalService.showSuccess('Movimientos actualizados correctamente');
       },
-      error: (error: any) => {
-        this.modalService.showError(error.error?.detail || 'Error al actualizar los movimientos');
+      error: (error: HttpErrorResponse) => {
+        // Los 422 traen una lista técnica en lugar de un texto.
+        const detail: unknown = error.error?.detail;
+        this.modalService.showError(typeof detail === 'string' ? detail : 'Error al actualizar los movimientos');
         this.cancelEditingMoves();
       }
     });
   }
 
   getMoveNameForSlot(index: number): string {
-    if (!this.selectedPokemon) return 'Vacío';
-    
-    const moves = [
-      this.selectedPokemon.move_1,
-      this.selectedPokemon.move_2,
-      this.selectedPokemon.move_3,
-      this.selectedPokemon.move_4
-    ];
-    
-    return moves[index] || 'Vacío';
+    const move = this.selectedPokemon?.[MOVE_SLOTS[index]] ?? '';
+    return move === '' ? 'Vacío' : move;
   }
 
   hasMoves(): boolean {
-    if (!this.selectedPokemon) return false;
-    
-    return !!(
-      this.selectedPokemon.move_1 ||
-      this.selectedPokemon.move_2 ||
-      this.selectedPokemon.move_3 ||
-      this.selectedPokemon.move_4
-    );
+    const member = this.selectedPokemon;
+    return !!member && MOVE_SLOTS.some(slot => !!member[slot]);
   }
 
 
   cancelEditingMoves(): void {
     this.editingMoves = false;
-    this.tempMoves = ['', '', '', ''];
+    this.tempMoves = toMoveDraft();
   }
 
   clearMoveSlot(index: number): void {

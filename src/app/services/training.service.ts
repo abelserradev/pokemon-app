@@ -5,12 +5,13 @@ import { tap } from 'rxjs/operators';
 import { TrainingSession, TrainingForm, TrainingValidation, PokemonStats } from '../shared/interfaces';
 import { Pokemon } from './pokemon.service';
 import { environment } from '../../environments/environment';
+import { MAX_EV_PER_STAT, mapStats, toApiStats } from '../shared/pokemon-stats';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TrainingService {
-  private readonly MAX_EV_PER_STAT = 252;
+  private readonly MAX_EV_PER_STAT = MAX_EV_PER_STAT;
   private readonly MAX_TOTAL_EVS = 510;
   private readonly POINTS_PER_EV = 4;
   private apiUrl = `${environment.apiUrl}/pokemon`;
@@ -209,14 +210,7 @@ export class TrainingService {
       throw new Error(validation.errors.join(', '));
     }
 
-    const updatedEVs = {
-      hp: currentEVs.hp + form.hp,
-      attack: currentEVs.attack + form.attack,
-      defense: currentEVs.defense + form.defense,
-      'special-attack': currentEVs.specialAttack + form.specialAttack,
-      'special-defense': currentEVs.specialDefense + form.specialDefense,
-      speed: currentEVs.speed + form.speed
-    };
+    const updatedEVs = mapStats(stat => currentEVs[stat] + form[stat]);
 
     // Obtener baseStats de manera segura
     const baseStatsSession = this.trainingSessionsSubject.value.find(s => s.id === sessionId);
@@ -225,25 +219,11 @@ export class TrainingService {
       throw new Error('No se encontraron las estadísticas base del pokémon');
     }
 
-    const maxEVs = this.calculateMaxStats(baseStatsSession.baseStats, {
-      hp: updatedEVs.hp,
-      attack: updatedEVs.attack,
-      defense: updatedEVs.defense,
-      specialAttack: updatedEVs['special-attack'],
-      specialDefense: updatedEVs['special-defense'],
-      speed: updatedEVs.speed
-    });
+    const maxEVs = this.calculateMaxStats(baseStatsSession.baseStats, updatedEVs);
 
     const updateData = {
-      current_evs: updatedEVs,
-      max_evs: {
-        hp: maxEVs.hp,
-        attack: maxEVs.attack,
-        defense: maxEVs.defense,
-        'special-attack': maxEVs.specialAttack,
-        'special-defense': maxEVs.specialDefense,
-        speed: maxEVs.speed
-      },
+      current_evs: toApiStats(updatedEVs),
+      max_evs: toApiStats(maxEVs),
       training_points: validation.remainingPoints,
       is_completed: true
     };
@@ -299,19 +279,12 @@ export class TrainingService {
     );
   }
 
-  // Resetear entrenamiento por ID de Pokémon
-  resetTrainingForPokemon(pokemonId: number): Observable<any> {
+  // Solo cache: el backend ya borra las sesiones al dar de alta o baja al Pokémon.
+  discardSessionsFor(pokemonId: number): void {
     const sessions = this.trainingSessionsSubject.value;
-    const sessionToDelete = sessions.find(s => s.pokemonId === pokemonId);
-    
-    if (sessionToDelete && sessionToDelete.id) {
-      return this.resetTraining(sessionToDelete.id);
-    } else {
-      // Si no hay sesión, devolver observable vacío
-      return new Observable(observer => {
-        observer.next(null);
-        observer.complete();
-      });
+    const remaining = sessions.filter(s => s.pokemonId !== pokemonId);
+    if (remaining.length < sessions.length) {
+      this.trainingSessionsSubject.next(remaining);
     }
   }
 
