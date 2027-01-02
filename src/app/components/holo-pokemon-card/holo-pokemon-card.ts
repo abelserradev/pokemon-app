@@ -1,15 +1,14 @@
 import {
-  AfterViewInit,
+  AfterViewChecked,
   Component,
   ElementRef,
+  HostListener,
   Input,
   OnChanges,
-  OnDestroy,
   SimpleChanges,
-  ViewChild
+  ViewChild,
 } from '@angular/core';
 import { CommonModule, TitleCasePipe } from '@angular/common';
-import { HoloCardScene } from './holo-card-scene';
 
 export type HoloCardSize = 'sm' | 'md' | 'lg';
 
@@ -20,8 +19,8 @@ export type HoloCardSize = 'sm' | 'md' | 'lg';
   templateUrl: './holo-pokemon-card.html',
   styleUrl: './holo-pokemon-card.scss'
 })
-export class HoloPokemonCardComponent implements AfterViewInit, OnChanges, OnDestroy {
-  /** Display name — always exposed as real text for a11y (not canvas-only). */
+export class HoloPokemonCardComponent implements OnChanges, AfterViewChecked {
+  /** Display name — always exposed as real text for a11y. */
   @Input({ required: true }) name!: string;
   @Input() types: string[] = [];
   @Input() artworkUrl: string | null = null;
@@ -30,90 +29,129 @@ export class HoloPokemonCardComponent implements AfterViewInit, OnChanges, OnDes
   @Input() size: HoloCardSize = 'md';
   @Input() pokemonId: number | null = null;
 
-  @ViewChild('canvasHost', { static: true }) canvasHost!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('cardFace') cardFace?: ElementRef<HTMLElement>;
 
   loadState: 'loading' | 'ready' | 'error' | 'empty' = 'loading';
   errorMessage = '';
-  private scene: HoloCardScene | null = null;
-  private motionQuery: MediaQueryList | null = null;
-  private boundMotionChange = (e: MediaQueryListEvent): void => {
-    this.scene?.setReducedMotion(e.matches);
-  };
-  private viewReady = false;
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-    this.bootScene();
-  }
+  // Local copy so a failed artwork can swap to the sprite without Angular rewriting [src].
+  shownUrl = '';
+  private loadCheckQueued = false;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (!this.viewReady) {
-      return;
-    }
     if (changes['artworkUrl'] || changes['spriteUrl']) {
-      void this.refreshTexture();
+      this.syncImageState();
     }
   }
 
-  ngOnDestroy(): void {
-    this.teardownMotionListener();
-    this.scene?.dispose();
-    this.scene = null;
+  ngAfterViewChecked(): void {
+    if (this.loadState !== 'loading' || this.loadCheckQueued) {
+      return;
+    }
+    // Cached artwork can finish before Angular attaches (load), which would leave the spinner up.
+    this.loadCheckQueued = true;
+    // setTimeout keeps the check inside Angular's zone so the overlay actually leaves the view.
+    setTimeout(() => {
+      this.loadCheckQueued = false;
+      const img = this.cardFace?.nativeElement.querySelector('img');
+      if (img?.complete && img.naturalWidth > 0 && this.loadState === 'loading') {
+        this.onArtworkLoad();
+      }
+    });
   }
 
   get resolvedImageUrl(): string {
     return (this.artworkUrl || this.spriteUrl || '').trim();
   }
 
+  get fallbackImageUrl(): string {
+    return this.shownUrl || this.resolvedImageUrl;
+  }
+
   get sizeClass(): string {
     return `holo-card--${this.size}`;
   }
 
-  private bootScene(): void {
-    this.scene?.dispose();
-    this.scene = null;
+  get typeLabel(): string {
+    return this.types.map((type) => type.toUpperCase()).join(' · ');
+  }
 
-    const url = this.resolvedImageUrl;
-    if (!url) {
+  onArtworkLoad(): void {
+    this.loadState = 'ready';
+    this.errorMessage = '';
+  }
+
+  onFallbackError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const sprite = (this.spriteUrl || '').trim();
+    if (sprite && img.getAttribute('src') !== sprite) {
+      this.shownUrl = sprite;
+      img.src = sprite;
+      this.loadState = 'loading';
+      return;
+    }
+    this.loadState = 'error';
+    this.errorMessage = 'No se pudo mostrar la carta';
+  }
+
+  onPointerMove(event: PointerEvent): void {
+    const face = this.cardFace?.nativeElement;
+    if (!face || this.prefersReducedMotion()) {
+      return;
+    }
+    const rect = face.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      return;
+    }
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    // Cap at ±14deg so the Pokemon stays readable while the card tilts.
+    const rx = (py - 0.5) * -28;
+    const ry = (px - 0.5) * 28;
+    this.paintPointer(face, rx, ry, px, py, 1);
+  }
+
+  onPointerLeave(): void {
+    const face = this.cardFace?.nativeElement;
+    if (!face) {
+      return;
+    }
+    this.paintPointer(face, 0, 0, 0.5, 0.5, 0);
+  }
+
+  @HostListener('window:blur')
+  onWindowBlur(): void {
+    this.onPointerLeave();
+  }
+
+  private syncImageState(): void {
+    this.shownUrl = this.resolvedImageUrl;
+    if (!this.shownUrl) {
       this.loadState = 'empty';
       this.errorMessage = 'Sin imagen del Pokémon';
       return;
     }
-
     this.loadState = 'loading';
     this.errorMessage = '';
-
-    const reduced = this.prefersReducedMotion();
-    this.scene = new HoloCardScene({
-      canvas: this.canvasHost.nativeElement,
-      artworkUrl: url,
-      reducedMotion: reduced,
-      onReady: () => {
-        this.loadState = 'ready';
-      },
-      onError: (message) => {
-        this.loadState = 'error';
-        this.errorMessage = message;
-      }
-    });
-
-    void this.scene.mount();
-    this.bindMotionListener();
   }
 
-  private async refreshTexture(): Promise<void> {
-    const url = this.resolvedImageUrl;
-    if (!url) {
-      this.loadState = 'empty';
-      this.scene?.dispose();
-      this.scene = null;
-      return;
-    }
-    if (this.scene && this.loadState === 'ready') {
-      await this.scene.updateArtwork(url);
-      return;
-    }
-    this.bootScene();
+  private paintPointer(
+    face: HTMLElement,
+    rx: number,
+    ry: number,
+    px: number,
+    py: number,
+    opacity: number,
+  ): void {
+    face.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+    face.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+    // Unitless so the artwork parallax can multiply by pixels.
+    face.style.setProperty('--tilt-x', rx.toFixed(2));
+    face.style.setProperty('--tilt-y', ry.toFixed(2));
+    face.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+    face.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    face.style.setProperty('--bg-x', `${(px * 100).toFixed(1)}%`);
+    face.style.setProperty('--bg-y', `${(py * 100).toFixed(1)}%`);
+    face.style.setProperty('--opacity', String(opacity));
   }
 
   private prefersReducedMotion(): boolean {
@@ -121,19 +159,5 @@ export class HoloPokemonCardComponent implements AfterViewInit, OnChanges, OnDes
       return false;
     }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
-  private bindMotionListener(): void {
-    this.teardownMotionListener();
-    if (typeof window === 'undefined' || !window.matchMedia) {
-      return;
-    }
-    this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.motionQuery.addEventListener('change', this.boundMotionChange);
-  }
-
-  private teardownMotionListener(): void {
-    this.motionQuery?.removeEventListener('change', this.boundMotionChange);
-    this.motionQuery = null;
   }
 }
