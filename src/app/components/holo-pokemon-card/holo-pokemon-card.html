@@ -2,13 +2,44 @@
   [class]="'holo-card ' + sizeClass"
   [attr.aria-label]="'Carta holográfica de ' + (name | titlecase)"
 >
-  <div class="holo-card__stage" [class.holo-card__stage--busy]="loadState === 'loading'">
-    <canvas
-      #canvasHost
-      class="holo-card__canvas"
-      role="img"
-      [attr.aria-hidden]="true"
-    ></canvas>
+  <div
+    #cardFace
+    class="holo-card__stage"
+    [class.holo-card__stage--busy]="loadState === 'loading'"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="onPointerLeave()"
+  >
+    <div class="holo-card__rotator">
+      <div class="holo-card__bg"></div>
+      <div class="holo-card__foil"></div>
+
+      @if (fallbackImageUrl) {
+        <div class="holo-card__artwork">
+          <img
+            [src]="fallbackImageUrl"
+            [alt]="name | titlecase"
+            class="holo-card__fallback-img"
+            draggable="false"
+            (load)="onArtworkLoad()"
+            (error)="onFallbackError($event)"
+          />
+        </div>
+      }
+
+      <div class="holo-card__glare"></div>
+
+      <div class="holo-card__face-hud">
+        <div class="holo-card__face-header">
+          <span class="holo-card__face-name">{{ name | titlecase }}</span>
+          @if (pokemonId) {
+            <span class="holo-card__face-id">#{{ pokemonId }}</span>
+          }
+        </div>
+        @if (typeLabel) {
+          <span class="holo-card__face-badge">{{ typeLabel }}</span>
+        }
+      </div>
+    </div>
 
     @if (loadState === 'loading') {
       <div class="holo-card__status" aria-live="polite">
@@ -19,15 +50,8 @@
 
     @if (loadState === 'error' || loadState === 'empty') {
       <div class="holo-card__fallback" role="status">
-        @if (spriteUrl || artworkUrl) {
-          <img
-            [src]="spriteUrl || artworkUrl || ''"
-            [alt]="name | titlecase"
-            class="holo-card__fallback-img"
-          />
-        }
         <p class="holo-card__fallback-msg">
-          {{ errorMessage || 'No se pudo mostrar la carta 3D' }}
+          {{ errorMessage || 'No se pudo mostrar la carta' }}
         </p>
       </div>
     }
